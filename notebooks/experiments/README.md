@@ -1,6 +1,6 @@
 # The experiments
 
-Twenty-six notebooks, in six phases. Each phase exists because the previous one
+Twenty-seven notebooks, in seven phases. Each phase exists because the previous one
 exposed a gap, so they read best in order — but every notebook states its own
 question and answers it, and the verdict sections are self-contained.
 
@@ -96,6 +96,16 @@ then the model starts growing.
 
 ---
 
+## 7 · Which rule should learn the player?
+
+Notebook 11 learned a player during a game with one decision rule. 27 asks whether Thompson sampling, or anything else, does better.
+
+| | asks | finds |
+|---|---|---|
+| **27** Which rule learns a player? | Nine decision rules, seven players, 150 sessions of ten legs, every rule facing the same darts and every decision priced under the true throw | **Not Thompson sampling.** The posterior-weighted rule (11's) is best or tied-best whenever the belief can represent the player; Thompson sampling is worse in every such scenario by **0.004-0.040 visits a leg** (z 5-17), worst in the first leg, where redrawing per leg gives up **0.23** visits. Information-directed sampling makes the same decisions at 2.6 times the cost, and paying for information on near-ties loses. Learning matters when the stated standard is wrong (0.41 a leg lost by never learning, against 0.02). **The belief matters far more than the rule**: a round belief reads a heavy-tailed league player as a 23.8 mm thrower and every rule trusting it loses **0.56-0.61** a leg, six times more than not learning; adding heavy-tailed throws to the belief cuts that to **0.013** at almost no cost elsewhere. A tall thrower still needs shape in the belief |
+
+---
+
 ## Run times
 
 Measured on 4 cores. Notebooks marked ◦ ran with two or three jobs sharing the
@@ -121,6 +131,7 @@ machine, so those are upper bounds.
 | 25 | Which way does a player lean? | 9 s |
 | 24 | Two replies to notebook 21 | 5 m 07 |
 | 26 | Seventeen players, or one? | 1 m 22 |
+| 27 | Which rule learns a player? | 36 s |
 | 23 | Measuring a Student-t player | 13 m 22 |
 | 21 | Is a throw Gaussian? | 11 m 14 |
 | 15 | Fast enough to play with | 15 m 16 |
@@ -130,7 +141,7 @@ machine, so those are upper bounds.
 | 13 | Aiming off | 69 m |
 | 17 | Measuring all of it | **3 h 25** ◦ |
 
-**Total ≈ 8 h 41.**
+**Total ≈ 8 h 42.**
 
 Notebook 19 is six seconds because all the work is upstream: it reads the files
 `scripts/build_real_data.py` produces. That build is not in the total — it
@@ -166,7 +177,7 @@ theorem.
 most of the above. 13, 14, 16 and 17 were all considerably quicker on the coarser
 board, and considerably less trustworthy.
 
-### The scripts behind 09, 17, 20, 21 and 22
+### The scripts behind 09, 17, 20, 21, 22 and 27
 
 These are not in the notebook times. Their outputs are committed under
 `results/`, so the notebooks re-run without re-solving.
@@ -186,9 +197,10 @@ These are not in the notebook times. Their outputs are committed under
 | `throw_family_fits.py --models elliptical-t,nig` | 24 m | merges two candidates into the same file |
 | `player_heterogeneity.py` | 17 m | `heterogeneity/players.csv`, `visits.npz` |
 | `player_heterogeneity.py --seed 1` | 17 m | `heterogeneity/seed1/` — the confirmation split |
+| `adaptive_experiment.py` | 1 h 28 | `adaptive/legs.csv.gz`, `adaptive/manifest.json` |
 | `solve_single_player.py --nu 2.25 3 5` | 15 m | `manifest_student_t.csv`, `student_t/{band}_nu{nu}_{obj}.npz` |
 
-**Total ≈ 11 h 02**, so a full rebuild from nothing is about **18 hours**.
+**Total ≈ 12 h 30**, so a full rebuild from nothing is about **21 hours**.
 
 Run the design scripts in the order listed above: the two-stage study needs the
 lookup table and the robust design, and the simulation study needs the per-band
