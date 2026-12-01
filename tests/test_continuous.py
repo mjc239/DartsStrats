@@ -116,3 +116,27 @@ def test_a_stack_at_the_truth_reproduces_its_values(om):
     st = Stack(om, _ExactValues(v), mask, shapes, [u], (0, 0))
     for x in [(501, 1, 501), (170, 1, 170), (40, 1, 40), (32, 2, 52), (16, 3, 36)]:
         assert np.allclose(st.qbar(*x), truth.q(*x, [0])[0], atol=1e-9)
+
+
+def test_an_uncertain_pull_blurs_like_extra_spread(om):
+    """For a Gaussian, pricing with N(0, C) uncertainty in the pull is a throw with Sigma + C."""
+    Sigma = rotated_sigma(14, 8, 30)
+    C_px = np.array([[4.0, 1.0], [1.0, 6.0]])                               # (row, col)
+    C_mm = np.array([[C_px[1, 1], C_px[0, 1]], [C_px[0, 1], C_px[0, 0]]]) * om.mm_per_pixel ** 2
+    assert np.abs(om.tables(Sigma, None, (0.0, 0.0), C_px)[0] - om.tables(Sigma + C_mm)[0]).max() < 1e-12
+
+
+def test_a_fractional_pull_path_agrees_with_the_lattice_shift(om):
+    for Sigma, nu in THROWS[:2]:
+        a = om.tables(Sigma, nu, (3, -2))[0]
+        b = om.tables(Sigma, nu, (3.0, -2.0), np.zeros((2, 2)))[0]
+        assert np.abs(a - b).max() < 1e-12
+
+
+def test_a_size_only_belief_stays_round_and_unpulled():
+    b = ParticleBelief(16.0, np.random.default_rng(4), n=128, mm_per_pixel=0.88,
+                       learn_shape=False, learn_pull=False)
+    for _ in range(10):
+        b.update(np.exp(-4 * (b.theta[:, 0] - np.log(9.0)) ** 2))
+    assert b.resamples > 0 and np.all(b.theta[:, [1, 2, 4, 5]] == 0)
+    assert len(b.families()[False][1]) == 1 and len(b.families()[True][1]) == 2

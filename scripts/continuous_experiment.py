@@ -209,8 +209,9 @@ def main():
         prior="size lognormal around the stated standard (spread 1.4); shape e1, e2 ~ N(0, 0.2^2); "
               "half Gaussian, half tau ~ U(0.05, 0.44) with size matched to the stated average; "
               "pull ~ N(0, 4 mm) per axis",
-        route2="unscented points (kappa 1) per family above 1% weight; rebuilt at visit starts when a "
-               "family weight moves > 0.1, a family summary moves > 0.25 nats, or the rounded pull changes",
+        route2="unscented points (kappa 1) per family above 1% weight, priced with the throw density "
+               "blurred by the pull's posterior; rebuilt at visit starts when a family weight moves > 0.1, "
+               "or a family's or the pull's Gaussian summary moves > 0.25 nats",
         build_seconds=round(secs, 1), play_seconds=round(elapsed, 1))
     with open(os.path.join(OUTDIR, "manifest.json"), "w") as fh:
         json.dump(manifest, fh, indent=1)

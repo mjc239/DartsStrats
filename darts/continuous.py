@@ -112,19 +112,37 @@ class OutcomeModel:
         g = sf.irfft(g1, n=M, axis=2, workers=1)[:, :, r_col::st]
         return g
 
-    def tables(self, Sigma_mm, nu=None, pull_px=(0, 0)):
+    def tables(self, Sigma_mm, nu=None, pull_px=(0, 0), pull_cov_px=None):
         """
         Outcome tables on the aiming grid: (probs, checkout_probs), each
         (n_points, n_scores) with columns in the order of self.S (sorted), for a
         throw with covariance (or t scale) Sigma_mm in (x, y) order and a pull of
-        pull_px = (rows, cols) whole pixels: aiming at p lands as though aimed
-        at p + pull with no pull.
+        pull_px = (rows, cols) pixels: aiming at p lands as though aimed at
+        p + pull with no pull.
+
+        A whole-pixel pull is exact (a lattice shift and a phase). A fractional
+        pull, or an uncertain one, N(pull_px, pull_cov_px) in (row, col) pixel
+        units, is applied to the kernel instead: the dart then lands with the
+        throw's density convolved with the pull's distribution, which in the
+        Fourier domain is one Gaussian factor and one phase. That is the
+        predictive distribution of a dart when the pull is only known up to a
+        posterior, and it is what a Bayes-optimal aim should be priced with.
         """
         Sigma_px = np.asarray(Sigma_mm, dtype=np.float64) / self.mm_per_pixel ** 2
         M = self.n if nu is None else 2 * self.n
         K = self.kernel_spectrum(Sigma_px, nu)
-        b = np.asarray(pull_px, dtype=np.int64)
-        q, r = np.divmod(b, self.stride)
+        b = np.asarray(pull_px, dtype=np.float64)
+        if pull_cov_px is None and np.allclose(b, np.rint(b)):
+            q, r = np.divmod(np.rint(b).astype(np.int64), self.stride)
+        else:
+            fr = np.fft.fftfreq(M)[:, None]
+            fc = np.fft.rfftfreq(M)[None, :]
+            arg = 2j * np.pi * (fr * b[0] + fc * b[1])
+            if pull_cov_px is not None:
+                C = np.asarray(pull_cov_px, dtype=np.float64)
+                arg = arg - 2 * np.pi ** 2 * (fr * fr * C[0, 0] + 2 * fr * fc * C[0, 1] + fc * fc * C[1, 1])
+            K = K * np.exp(arg)
+            q, r = np.zeros(2, dtype=np.int64), np.zeros(2, dtype=np.int64)
         idx = self.lattice + q[None]
         rows_needed = int(idx[:, 0].max()) + 1
         g = self._lattice_maps(K, M, int(r[0]), int(r[1]), rows_needed)
@@ -275,8 +293,17 @@ class ParticleBelief:
     """
 
     def __init__(self, stated_mm, rng, n=512, size_spread=1.4, shape_sd=0.2,
-                 pull_sd_mm=4.0, heavy_shift=None, mm_per_pixel=None, delta=0.95):
+                 pull_sd_mm=4.0, heavy_shift=None, mm_per_pixel=None, delta=0.95,
+                 learn_shape=True, learn_pull=True):
+        """
+        learn_shape / learn_pull = False pin the shape round / the pull at zero,
+        leaving a belief over size and tail weight alone: the continuous
+        counterpart of notebook 27's wide grid.
+        """
         self.rng = rng
+        drop = ([] if learn_shape else [1, 2]) + ([] if learn_pull else [4, 5])
+        self.dims = {f: [d for d in DIMS[f] if d not in drop] for f in DIMS}
+        self.shape_dims = {f: [d for d in SHAPE_DIMS[f] if d not in drop] for f in SHAPE_DIMS}
         h = n // 2
         theta = np.zeros((n, 6))
         theta[:, 0] = np.log(stated_mm) + np.log(size_spread) * rng.standard_normal(n)
@@ -285,6 +312,7 @@ class ParticleBelief:
         if heavy_shift is not None:   # a t of the same standard has a smaller scale
             theta[h:, 0] += heavy_shift(theta[h:, 3])
         theta[:, 4:6] = (pull_sd_mm / mm_per_pixel) * rng.standard_normal((n, 2))
+        theta[:, drop] = 0.0
         self.theta = clip_theta(theta)
         self.logw = np.zeros(n)
         self.a = (3 * delta - 1) / (2 * delta)     # Liu-West shrinkage
@@ -312,13 +340,13 @@ class ParticleBelief:
         for fam in (False, True):
             m = heavy == fam
             if w[m].sum() > 0:
-                moments[fam] = self._moments(self.theta[m][:, DIMS[fam]], w[m] / w[m].sum())
+                moments[fam] = self._moments(self.theta[m][:, self.dims[fam]], w[m] / w[m].sum())
         u = (self.rng.random() + np.arange(n)) / n
         idx = np.minimum(np.searchsorted(np.cumsum(w), u), n - 1)
         th = self.theta[idx].copy()
         for fam, (mu, C) in moments.items():
             m = (th[:, 3] > 0) == fam
-            d = DIMS[fam]
+            d = self.dims[fam]
             L = np.linalg.cholesky(C + 1e-9 * np.eye(len(d)))
             z = self.rng.standard_normal((m.sum(), len(d))) @ L.T
             th[np.ix_(m, d)] = self.a * th[np.ix_(m, d)] + (1 - self.a) * mu + np.sqrt(1 - self.a ** 2) * z
@@ -342,12 +370,15 @@ class ParticleBelief:
             W = float(w[m].sum())
             if W <= 0:
                 continue
-            mu, C = self._moments(self.theta[m][:, SHAPE_DIMS[fam]], w[m] / W)
+            mu, C = self._moments(self.theta[m][:, self.shape_dims[fam]], w[m] / W)
             out[fam] = (W, mu, C)
         return out
 
     def pull(self):
         return self.w @ self.theta[:, 4:6]
+
+    def pull_moments(self):
+        return self._moments(self.theta[:, 4:6], self.w)
 
     def summary(self):
         w, th = self.w, self.theta
@@ -364,6 +395,10 @@ class ParticleBelief:
 def gaussian_kl(m1, C1, m0, C0):
     """KL( N(m1, C1) || N(m0, C0) )."""
     k = len(m1)
+    # a family that has collapsed onto a few identical particles has a singular
+    # covariance; a small ridge keeps the comparison finite
+    C0 = C0 + 1e-6 * np.eye(k)
+    C1 = C1 + 1e-6 * np.eye(k)
     C0i = np.linalg.inv(C0)
     d = m0 - m1
     _, ld0 = np.linalg.slogdet(C0)
@@ -386,11 +421,16 @@ def sigma_points(mu, C, kappa=1.0):
     return np.array(pts), w
 
 
-def to_u(shape_point, heavy):
-    """A family's shape point as the surrogate's (log s, e1, e2, tau), clipped to its region."""
+def to_u(shape_point, heavy, dims=None):
+    """
+    A point in a family's free shape dimensions `dims` (default: all of them)
+    as the surrogate's (log s, e1, e2, tau), clipped to its region.
+    """
+    dims = SHAPE_DIMS[bool(heavy)] if dims is None else dims
     u = np.zeros(4)
-    u[:3] = shape_point[:3]
-    u[3] = shape_point[3] if heavy else 0.0
+    u[dims] = shape_point
+    if not heavy:
+        u[3] = 0.0
     th = np.zeros((1, 6))
     th[0, :4] = u
     if heavy:
@@ -404,10 +444,11 @@ class Stack:
     surrogate values, in the layout darts.adaptive.ModelSet.q reads.
     """
 
-    def __init__(self, om, sur, mask, shapes, U, pull_px, weights=None):
+    def __init__(self, om, sur, mask, shapes, U, pull_px, weights=None, pull_cov_px=None):
         from darts.adaptive import ModelSet
-        self.U, self.pull = np.atleast_2d(U), np.asarray(pull_px, dtype=np.int64)
-        Ps, CPs = zip(*[om.tables(*to_throw(u), pull_px=self.pull) for u in self.U])
+        self.U, self.pull = np.atleast_2d(U), np.asarray(pull_px, dtype=np.float64)
+        Ps, CPs = zip(*[om.tables(*to_throw(u), pull_px=self.pull, pull_cov_px=pull_cov_px)
+                        for u in self.U])
         Vs = sur.predict(self.U)
         tabs = [tables_from_vector(v, mask, shapes) for v in Vs]
         m = ModelSet.__new__(ModelSet)
@@ -431,9 +472,13 @@ class Stack:
 class Route2:
     """
     Builds a Stack from a belief and decides when to rebuild it: at the start of
-    a visit, if a family's weight has moved by more than `dw`, a family's
-    Gaussian summary has moved by more than `kl` nats, or the rounded mean pull
-    has changed.
+    a visit, if a family's weight has moved by more than `dw`, or a family's
+    Gaussian summary or the pull's has moved by more than `kl` nats.
+
+    The pull is not given sigma points. Values do not depend on it, so averaging
+    an aim's value over the pull's posterior is the same as pricing it with the
+    throw's density blurred by that posterior (OutcomeModel.tables), which costs
+    nothing extra. Plug-in uses the mean pull alone.
     """
 
     def __init__(self, om, sur, mask, shapes, kappa=1.0, min_family=0.01, kl=0.25, dw=0.1):
@@ -446,7 +491,7 @@ class Route2:
         if self._last is None:
             return True
         old, old_pull = self._last
-        if not np.array_equal(pull, old_pull):
+        if gaussian_kl(pull[0], pull[1], old_pull[0], old_pull[1]) > self.kl:
             return True
         for fam in (False, True):
             W = fams.get(fam, (0.0,))[0]
@@ -459,7 +504,7 @@ class Route2:
 
     def maybe_build(self, belief, mode="bayes"):
         fams = belief.families()
-        pull = np.rint(belief.pull()).astype(np.int64)
+        pull = belief.pull_moments()
         if not self._moved(fams, pull):
             return False
         t0 = time.perf_counter()
@@ -469,13 +514,14 @@ class Route2:
                 if Wf < self.min_family:
                     continue
                 pts, w = sigma_points(mu, C, self.kappa)
-                U += [to_u(p, fam) for p in pts]
+                U += [to_u(p, fam, belief.shape_dims[fam]) for p in pts]
                 W += list(Wf * w)
         else:   # plug-in: the posterior mean of the more probable family
             fam = max(fams, key=lambda f: fams[f][0])
-            U, W = [to_u(fams[fam][1], fam)], [1.0]
+            U, W = [to_u(fams[fam][1], fam, belief.shape_dims[fam])], [1.0]
         W = np.array(W) / np.sum(W)
-        self.stack = Stack(self.om, self.sur, self.mask, self.shapes, np.array(U), pull, W)
+        self.stack = Stack(self.om, self.sur, self.mask, self.shapes, np.array(U), pull[0], W,
+                           pull_cov_px=pull[1] if mode == "bayes" else None)
         self._last = (fams, pull)
         self.builds += 1
         self.build_seconds += time.perf_counter() - t0
@@ -486,7 +532,7 @@ class Route2:
 # Playing a session with a continuous belief
 # --------------------------------------------------------------------------
 
-CONTINUOUS_RULES = ("cont_bayes", "cont_plugin", "cont_ts_leg")
+CONTINUOUS_RULES = ("cont_bayes", "cont_bayes_size", "cont_plugin", "cont_ts_leg")
 
 
 def play_continuous(rule, om, sur, mask, shapes, truth, stated_mm, n_legs, seed,
@@ -498,13 +544,16 @@ def play_continuous(rule, om, sur, mask, shapes, truth, stated_mm, n_legs, seed,
     grid rules of the same session, and the loss is measured identically.
 
     rule: "cont_bayes"   Route 2: sigma points of each family, weighted
+          "cont_bayes_size"  the same, with a belief over size and tail only
           "cont_plugin"  the posterior mean of the more probable family
           "cont_ts_leg"  Thompson sampling: one particle per leg, its own best aims
     """
     throw_rng = np.random.default_rng([seed, 0])
     rule_rng = np.random.default_rng([seed, 1])
+    full = rule != "cont_bayes_size"
     belief = ParticleBelief(stated_mm, np.random.default_rng([seed, 2]), n=n_particles,
-                            heavy_shift=heavy_shift, mm_per_pixel=om.mm_per_pixel)
+                            heavy_shift=heavy_shift, mm_per_pixel=om.mm_per_pixel,
+                            learn_shape=full, learn_pull=full)
     lik = lik or PixelLikelihood(om)
     r2 = Route2(om, sur, mask, shapes)
     rows = []
@@ -515,14 +564,15 @@ def play_continuous(rule, om, sur, mask, shapes, truth, stated_mm, n_legs, seed,
             t0 = time.perf_counter()
             i = int(rule_rng.choice(len(belief.logw), p=belief.w))
             th = belief.theta[i]
-            stack = Stack(om, sur, mask, shapes, [to_u(th[:4], th[3] > 0)], np.rint(th[4:6]))
+            heavy = bool(th[3] > 0)
+            stack = Stack(om, sur, mask, shapes, [to_u(th[SHAPE_DIMS[heavy]], heavy)], th[4:6])
             r2.builds += 1
             t_rule += time.perf_counter() - t0
         while True:
             t0 = time.perf_counter()
             if rule != "cont_ts_leg":
                 if d == 1:
-                    r2.maybe_build(belief, "bayes" if rule == "cont_bayes" else "plugin")
+                    r2.maybe_build(belief, "plugin" if rule == "cont_plugin" else "bayes")
                 stack = r2.stack
             a = stack.aim(u, d, s)
             t_rule += time.perf_counter() - t0
