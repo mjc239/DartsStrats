@@ -45,7 +45,7 @@ pip install -r requirements.txt
 pytest -q                        # ~5 minutes
 ```
 
-Then read `notebooks/experiments/README.md`, which maps the twenty-eight
+Then read `notebooks/experiments/README.md`, which maps the twenty-nine
 experiments, states what each one found, and lists what everything costs to
 re-run.
 

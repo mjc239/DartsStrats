@@ -98,12 +98,13 @@ then the model starts growing.
 
 ## 7 · Which rule should learn the player?
 
-Notebook 11 learned a player during a game with one decision rule. 27 asks whether Thompson sampling, or anything else, does better. 28 removes the grid those rules leaned on: values for any throw, without solving it.
+Notebook 11 learned a player during a game with one decision rule. 27 asks whether Thompson sampling, or anything else, does better. 28 removes the grid those rules leaned on: values for any throw, without solving it. 29 uses that to learn the whole throw (size, shape, lean, tail and pull) and asks whether it pays.
 
 | | asks | finds |
 |---|---|---|
 | **27** Which rule learns a player? | Nine decision rules, seven players, 150 sessions of ten legs, every rule facing the same darts and every decision priced under the true throw | **Not Thompson sampling.** The posterior-weighted rule (11's) is best or tied-best whenever the belief can represent the player; Thompson sampling is worse in every such scenario by **0.004-0.040 visits a leg** (z 5-17), worst in the first leg, where redrawing per leg gives up **0.23** visits. Information-directed sampling makes the same decisions at 2.6 times the cost, and paying for information on near-ties loses. Learning matters when the stated standard is wrong (0.41 a leg lost by never learning, against 0.02). **The belief matters far more than the rule**: a round belief reads a heavy-tailed league player as a 23.8 mm thrower and every rule trusting it loses **0.56-0.61** a leg, six times more than not learning; adding heavy-tailed throws to the belief cuts that to **0.013** at almost no cost elsewhere. A tall thrower still needs shape in the belief |
 | **28** A surrogate for the solved game | Values for any throw (size, shape, lean, tail; pull by translation) without an MDP solve | **Compress, then regress.** 40 principal components of the value tables (one carries **99.74%** of the variation) and a Gaussian process per component, fitted to 256 exact solves. On 48 held-out throws its decisions cost **0.0001 visits per aim** on average and 0.024 at the single worst of 120,000; the nearest solved throw costs ten times as much. Its uncertainty is calibrated (**95.3%** of errors within 2 sd) once the components' own truncation error is included. About 10 s a throw becomes about 16 ms. Weakest at the tight, elongated Gaussian edge of the design. The outcome probabilities are still computed exactly; learning them too is next |
+| **29** Learning the whole throw | Notebook 27 again with a continuous belief: 512 particles over size, shape, lean, tail and pull, an exact pixel-sum update, and "route 2" decisions (exact outcome probabilities at sigma points, 28's values). Seven players a grid cannot describe, 24 sessions of 8 legs, eight rules | **Going continuous costs nothing; learning shape and pull from scores does not pay.** Continuous B over size and tail matches the wide grid of 27 to within **0.002** visits a leg on five players (0.015 worse where the grid holds the truth's tail). Adding shape and pull costs **0.03-0.08** a leg on six of seven players (z 2.6-10), including the tall, leaning and pulled ones, because scores barely identify shape (a lean is a fifth learned after ~200 darts); it wins only on the player wrong in every way, where the stated standard does as well. The pull starts to pay after ~150 darts. Plug-in equals B; Thompson sampling costs **0.29** a leg. **Landing positions** instead of scores halve the shape error and the pull error in 100 darts. Exact outcome tables for any throw now take 0.07-0.34 s, 7-18 times faster |
 
 ---
 
@@ -134,6 +135,7 @@ machine, so those are upper bounds.
 | 26 | Seventeen players, or one? | 1 m 22 |
 | 27 | Which rule learns a player? | 36 s |
 | 28 | A surrogate for the solved game | 1 m 30 |
+| 29 | Learning the whole throw | 35 s |
 | 23 | Measuring a Student-t player | 13 m 22 |
 | 21 | Is a throw Gaussian? | 11 m 14 |
 | 15 | Fast enough to play with | 15 m 16 |
@@ -179,7 +181,7 @@ theorem.
 most of the above. 13, 14, 16 and 17 were all considerably quicker on the coarser
 board, and considerably less trustworthy.
 
-### The scripts behind 09, 17, 20, 21, 22, 27 and 28
+### The scripts behind 09, 17, 20, 21, 22, 27, 28 and 29
 
 These are not in the notebook times. Their outputs are committed under
 `results/`, so the notebooks re-run without re-solving.
@@ -202,9 +204,10 @@ These are not in the notebook times. Their outputs are committed under
 | `adaptive_experiment.py` | 1 h 28 | `adaptive/legs.csv.gz`, `adaptive/manifest.json` |
 | `build_surrogate.py` | 1 h 07 ◦ | `surrogate/solves.npz`, `surrogate/test_metrics.csv` (run with four multithreaded workers sharing four cores; one thread per worker, now the default, should take about 15 m) |
 | `surrogate_test_values.py` | 2 m | adds the held-out values to `surrogate/solves.npz` |
+| `continuous_experiment.py` | 1 h 36 | `continuous/legs.csv.gz`, `continuous/manifest.json` |
 | `solve_single_player.py --nu 2.25 3 5` | 15 m | `manifest_student_t.csv`, `student_t/{band}_nu{nu}_{obj}.npz` |
 
-**Total ≈ 13 h 40**, so a full rebuild from nothing is about **22 hours**.
+**Total ≈ 15 h 16**, so a full rebuild from nothing is about **24 hours**.
 
 Run the design scripts in the order listed above: the two-stage study needs the
 lookup table and the robust design, and the simulation study needs the per-band
