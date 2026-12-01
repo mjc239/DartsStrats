@@ -4,4 +4,4 @@ scipy
 streamlit
 plotly
 tabulate
-matplotlib
+matplotlibscikit-learn
