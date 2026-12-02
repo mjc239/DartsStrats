@@ -137,6 +137,8 @@ def main():
     ap.add_argument("--restarts", type=int, default=2)
     ap.add_argument("--seed", type=int, default=0, help="seed for the candidate and reference pools")
     ap.add_argument("--strategies", nargs="*", default=["passive", "max-var", "imse"])
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from the designs already saved for this seed (the batches are deterministic)")
     args = ap.parse_args()
     outdir = OUT if args.seed == 0 else os.path.join(OUT, f"seed{args.seed}")
     os.makedirs(outdir, exist_ok=True)
@@ -150,11 +152,29 @@ def main():
     ref = design(N_REF, seed=ref_seed)
 
     rows, designs, t_start = [], {}, time.perf_counter()
+    saved = {}
+    if args.resume and os.path.exists(os.path.join(outdir, "designs.npz")):
+        import pandas as pd
+        d = np.load(os.path.join(outdir, "designs.npz"))
+        for k in ("max-var", "imse"):
+            if f"U_{k}" in d:
+                saved[k] = (np.vstack([U0[:START], d[f"U_{k}"]]), np.vstack([Y0[:START], d[f"Y_{k}"].astype(np.float64)]))
+                designs[k] = (saved[k][0], saved[k][1].astype(np.float32))
+        rows = pd.read_csv(os.path.join(outdir, "rounds.csv")).to_dict("records")
+        print("resuming from " + ", ".join(f"{k} at {v[0].shape[0]} throws" for k, v in saved.items()), flush=True)
     pool = Pool(args.jobs, initializer=_limit_threads)
 
     for kind in args.strategies:
         U, Y = U0[:START].copy(), Y0[:START].copy()
         used = np.zeros(N_CAND, bool)
+        if kind in saved:
+            U, Y = saved[kind]
+            for x in U[START:]:                     # mark the candidates already taken
+                used[int(np.argmin(np.abs(cand - x).sum(axis=1)))] = True
+            assert used.sum() == len(U) - START
+            if len(U) >= END:
+                continue
+            rows = [r for r in rows if not (r["strategy"] == kind and r["n"] >= len(U))]
         while True:
             t0 = time.perf_counter()
             sur = ValueSurrogate(40, restarts=args.restarts).fit(U, Y)
