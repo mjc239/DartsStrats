@@ -1,0 +1,105 @@
+{
+ "grid_mm": [
+  5.0,
+  5.547,
+  6.155,
+  6.829,
+  7.576,
+  8.406,
+  9.326,
+  10.0,
+  10.347,
+  11.48,
+  12.737,
+  14.132,
+  15.679,
+  16.0,
+  17.396,
+  19.3,
+  21.414,
+  23.758,
+  26.359,
+  28.0,
+  29.245,
+  32.447,
+  36.0
+ ],
+ "truths": {
+  "round 9 mm": {
+   "sigma_mm": 9.0
+  },
+  "round 15 mm": {
+   "sigma_mm": 15.0
+  },
+  "round 20 mm": {
+   "sigma_mm": 20.0
+  },
+  "round 26 mm": {
+   "sigma_mm": 26.0
+  },
+  "heavy-tailed, league": {
+   "student_t": 15.0
+  },
+  "tall, league": {
+   "tall": 15.0
+  }
+ },
+ "wide_family": "the round grid plus Student-t (nu 2.25) throws matched on scoring average to each grid sigma; prior split evenly",
+ "scenarios": [
+  {
+   "name": "county, says county",
+   "truth": "round 9 mm",
+   "stated": 10.0
+  },
+  {
+   "name": "league, says league",
+   "truth": "round 15 mm",
+   "stated": 16.0
+  },
+  {
+   "name": "pub, says pub",
+   "truth": "round 26 mm",
+   "stated": 28.0
+  },
+  {
+   "name": "club, says county",
+   "truth": "round 20 mm",
+   "stated": 10.0
+  },
+  {
+   "name": "county, says league",
+   "truth": "round 9 mm",
+   "stated": 16.0
+  },
+  {
+   "name": "heavy-tailed league, says league",
+   "truth": "heavy-tailed, league",
+   "stated": 16.0
+  },
+  {
+   "name": "tall league, says league",
+   "truth": "tall, league",
+   "stated": 16.0
+  }
+ ],
+ "rules": [
+  "oracle",
+  "fixed",
+  "plugin",
+  "bayes",
+  "ts_leg",
+  "ts_visit",
+  "ts_dart",
+  "ids",
+  "info_tie",
+  "bayes_wide"
+ ],
+ "sessions": 150,
+ "legs": 10,
+ "board_pixels": 512,
+ "point_stride": 4,
+ "margin_mm": 20.0,
+ "prior": "lognormal around the stated sigma, spread 1.4",
+ "solve_seconds": 347.1,
+ "play_seconds": 4918.7
+}

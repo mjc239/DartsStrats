@@ -1,0 +1,186 @@
+{
+ "truths": {
+  "round 15 mm": {
+   "sigma": 15.0
+  },
+  "heavy-tailed 15 mm (nu 2.3)": {
+   "sigma": 15.0,
+   "nu": 2.3
+  },
+  "tall 15 mm (1.5 : 1)": {
+   "Sigma": [
+    [
+     150.0,
+     0.0
+    ],
+    [
+     0.0,
+     337.5
+    ]
+   ]
+  },
+  "leaning 9 mm (1.6 : 1 at 45 degrees)": {
+   "Sigma": [
+    [
+     90.11250000000001,
+     39.48750000000001
+    ],
+    [
+     39.48750000000001,
+     90.1125
+    ]
+   ]
+  },
+  "round 9 mm, pulled 3.2 mm": {
+   "sigma": 9.0,
+   "pull": [
+    3,
+    -2
+   ]
+  },
+  "awkward: 13 mm scale, 1.5 : 1 at 70 degrees, nu 3.3, pulled 3.2 mm": {
+   "Sigma": [
+    [
+     129.14103713037198,
+     45.26296084876046
+    ],
+    [
+     45.26296084876048,
+     237.02562953629464
+    ]
+   ],
+   "nu": 3.3333333333333335,
+   "pull": [
+    -2,
+    3
+   ]
+  },
+  "round 20 mm": {
+   "sigma": 20.0
+  }
+ },
+ "truth_u": {
+  "round 15 mm": [
+   2.70805020110221,
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "heavy-tailed 15 mm (nu 2.3)": [
+   2.5768857844558655,
+   -0.0,
+   0.0,
+   0.4347826086956522
+  ],
+  "tall 15 mm (1.5 : 1)": [
+   2.70805020110221,
+   -0.40546510810816455,
+   4.9655154681059924e-17,
+   0.0
+  ],
+  "leaning 9 mm (1.6 : 1 at 45 degrees)": [
+   2.1972245773362196,
+   -8.633826602151443e-17,
+   0.47000362924573574,
+   0.0
+  ],
+  "round 9 mm, pulled 3.2 mm": [
+   2.1972245773362196,
+   -0.0,
+   0.0,
+   0.0
+  ],
+  "awkward: 13 mm scale, 1.5 : 1 at 70 degrees, nu 3.3, pulled 3.2 mm": [
+   2.5649493574615367,
+   -0.31060429294489483,
+   0.2606279476521412,
+   0.3
+  ],
+  "round 20 mm": [
+   2.995732273553991,
+   -0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "scenarios": [
+  {
+   "name": "league, says league",
+   "truth": "round 15 mm",
+   "stated": 16.0
+  },
+  {
+   "name": "heavy-tailed league, says league",
+   "truth": "heavy-tailed 15 mm (nu 2.3)",
+   "stated": 16.0
+  },
+  {
+   "name": "tall league, says league",
+   "truth": "tall 15 mm (1.5 : 1)",
+   "stated": 16.0
+  },
+  {
+   "name": "leaning county, says county",
+   "truth": "leaning 9 mm (1.6 : 1 at 45 degrees)",
+   "stated": 10.0
+  },
+  {
+   "name": "pulled county, says county",
+   "truth": "round 9 mm, pulled 3.2 mm",
+   "stated": 10.0
+  },
+  {
+   "name": "awkward league, says league",
+   "truth": "awkward: 13 mm scale, 1.5 : 1 at 70 degrees, nu 3.3, pulled 3.2 mm",
+   "stated": 16.0
+  },
+  {
+   "name": "club, says county",
+   "truth": "round 20 mm",
+   "stated": 10.0
+  }
+ ],
+ "rules": [
+  "oracle",
+  "fixed",
+  "grid_bayes",
+  "grid_bwide",
+  "cont_bayes",
+  "cont_bayes_size",
+  "cont_plugin",
+  "cont_ts_leg"
+ ],
+ "sessions": 24,
+ "legs": 8,
+ "grid_mm": [
+  5.0,
+  5.547,
+  6.155,
+  6.829,
+  7.576,
+  8.406,
+  9.326,
+  10.0,
+  10.347,
+  11.48,
+  12.737,
+  14.132,
+  15.679,
+  16.0,
+  17.396,
+  19.3,
+  21.414,
+  23.758,
+  26.359,
+  28.0,
+  29.245,
+  32.447,
+  36.0
+ ],
+ "grid_heavy_nu": 2.25,
+ "particles": 512,
+ "prior": "size lognormal around the stated standard (spread 1.4); shape e1, e2 ~ N(0, 0.2^2); half Gaussian, half tau ~ U(0.05, 0.44) with size matched to the stated average; pull ~ N(0, 4 mm) per axis",
+ "route2": "unscented points (kappa 1) per family above 1% weight, priced with the throw density blurred by the pull's posterior; rebuilt at visit starts when a family weight moves > 0.1, or a family's or the pull's Gaussian summary moves > 0.25 nats",
+ "build_seconds": 116.2,
+ "play_seconds": 5612.6
+}
