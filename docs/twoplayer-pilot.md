@@ -152,4 +152,18 @@ Resume command:
 
 ## Log
 
-* **2 Dec.** Phase 0 done. Phase 1 started.
+* **2 Dec.** Phase 0 done. Phase 1 started (4 solves at a time; 6 mm about
+  15 min, 28 mm about 75 min, because the 28 mm throw has 669 candidate points
+  to the 6 mm's 136).
+* **2 Dec, smoke test (a 60-point game, heavy-tailed 13 mm).** The full-grid
+  check finds the candidate points miss aims: the best turn over all 9,041
+  points beats the solver by up to 0.0035 win probability (mean 9e-5), almost
+  all of it at 42-50 left and the same whatever the opponent's score. The
+  candidates are the optimal aims of the visits and darts objectives; a win
+  probability is a mixture of "finish within n visits" objectives, and the
+  aims optimal for those mixtures are not all among them. **Possible pivot
+  (Phase 1b), if this holds at 501:** add to each throw's candidates the aims
+  that race plus lookahead picks over the full grid (sampled states) and the
+  full-grid improvements under the solved W, and re-solve. The re-solve also
+  measures what the reduction cost. Until then, regrets are relative to the
+  best play on the candidate points.
