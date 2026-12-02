@@ -478,6 +478,35 @@ more risk, and this model can say exactly where and how much.
 
 * **Feasibility:** high (it is a parameter change). **Applicability:** high.
 
+### 3.3 A surrogate for the two-player game — **next, after the active-learning follow-up**
+
+A full three-dart two-player solve (`ThreeDartLeg`) takes about 15 minutes per
+throw, against seconds for one player, so the two-player game is where a
+surrogate like notebook 28's would pay most. A first look (December 2026, on the
+stored σ = 15 mm solve, `results/leg3_501_sigma15.npz`) found a strong shortcut:
+
+* **The race model is almost exact.** Treat the leg as a race in which each
+  player minimises their own visits and ignores the other:
+  `W_race(u, v) = Σ_n P(N_A(u) = n) P(N_B(v) ≥ n)`, from each player's exact
+  visit-count distribution under the one-player policy (one solve, about 3 s).
+  It gives 0.5723 from 501 v 501 against the full solve's 0.5725, and is within
+  0.001 win probability on average over all 250,000 states (worst 0.026, below
+  120). It handles players of different standards with no new machinery.
+* **Its decisions are nearly optimal.** On the last dart of a turn, aiming by
+  the race's win probabilities after the turn loses 0.00005 win probability on
+  average (worst 0.008), against 0.0003 (worst 0.065) for ignoring the opponent.
+
+So a two-player surrogate need only learn the small endgame correction
+`W - W_race`. **The pilot to run next:** full solves at about 12 throws
+(sizes from 6 to 30 mm, plus heavy-tailed and tall), to measure how the
+correction varies across throws and whether it compresses; then decide between
+the race alone (plus a one-turn lookahead for advice), a correction surrogate,
+and the three-dart solver for players of different standards (not yet
+implemented). About three hours on four cores.
+
+* **Feasibility:** high for the pilot. **Applicability:** high — it would make
+  opponent-aware advice cheap enough for the app.
+
 ### 3.2 The opponent, under the richer throw model
 
 Notebook 04 measured the value of knowing the opponent's score under an isotropic
@@ -603,6 +632,8 @@ forgiving of the way real throws are actually shaped.
 ---
 
 ## Suggested order
+
+**Next up (December 2026):** the two-player surrogate pilot, §3.3.
 
 1. **Give the solver a state for the previous dart** (§1.2) — the largest of the
    three measured failures, and the only one the current state space cannot
