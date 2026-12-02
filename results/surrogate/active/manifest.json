@@ -1,0 +1,12 @@
+{
+ "start": 64,
+ "step": 32,
+ "end": 256,
+ "candidates": 1024,
+ "reference": 512,
+ "candidate_seed": 11,
+ "reference_seed": 12,
+ "components": 40,
+ "restarts": 2,
+ "seconds": 1697
+}
