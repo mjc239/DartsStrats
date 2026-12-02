@@ -215,6 +215,28 @@ def analyse(tid):
     return row
 
 
+def turn_aims(turn, u, end):
+    """Every aim the best turn from u uses (any dart, any score on the way), given
+    end (G+1, nv): the value of the turn ending on each score."""
+    nv = end.shape[1]
+    used = set()
+
+    def by_score(vals, ws):
+        out = np.zeros((G + 1, nv))
+        out[ws] = vals
+        return out
+
+    w3 = np.arange(max(2, u - 2 * M), u + 1)
+    w2 = np.arange(max(2, u - M), u + 1)
+    Q3 = turn._q(w3, end, end[u])
+    used.update(np.unique(Q3.argmax(axis=0)).tolist())
+    Q2 = turn._q(w2, by_score(Q3.max(axis=0), w3), end[u])
+    used.update(np.unique(Q2.argmax(axis=0)).tolist())
+    Q1 = turn._q(np.array([u]), by_score(Q2.max(axis=0), w2), end[u])
+    used.update(np.unique(Q1.argmax(axis=0)).tolist())
+    return used
+
+
 def full_grid_check(tid, u_stride=5, v_stride=25, vchunk=10):
     """
     Did solving on the candidate points miss an aim? For a sample of turn starts,
