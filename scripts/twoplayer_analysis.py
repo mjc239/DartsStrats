@@ -85,11 +85,14 @@ class Turn:
         Returns (value of the plan under end_true, optimal value under end_true), each (nv,).
         """
         nv = end_true.shape[1]
+        same = end_plan is end_true          # only the optimum is wanted
 
         def stage(ws, dart, nxt_true, nxt_priced, nxt_plan):
             Qt = self._q(ws, nxt_true, end_true[u])
-            Qp = Qt if nxt_priced is nxt_true else self._q(ws, nxt_priced, end_true[u])
-            if fixed is None:
+            Qp = Qt if (same or nxt_priced is nxt_true) else self._q(ws, nxt_priced, end_true[u])
+            if same:
+                a, vplan = Qt.argmax(axis=0), Qt.max(axis=0)
+            elif fixed is None:
                 Qplan = self._q(ws, nxt_plan, end_plan[u])
                 a, vplan = Qplan.argmax(axis=0), Qplan.max(axis=0)
             else:
@@ -130,42 +133,59 @@ def occupancy(T):
     return occ_first, occ_second
 
 
-def analyse(tid):
-    from darts.race import visit_kernel
+def setup(tid):
+    """The solved throw, its transitions and one-player model, and a Turn on its candidate points."""
     from darts.surrogate import solve_throw
-    t0 = time.perf_counter()
     z = np.load(path(tid))
-    W, Wr, keep = z["W"], z["W_race"], z["keep"]
     tr, m = solve_throw(z["u"])
     S0 = tr["allowed_scores"].astype(np.int64)
     o = np.argsort(S0)
     P, CP, S = tr["probs"][:, o], tr["checkout_probs"][:, o], S0[o]
-    occ1, occ2 = occupancy(visit_kernel(P, CP, S, m, G))
-    occ = occ1 + occ2
+    keep = z["keep"]
     turn = Turn(np.ascontiguousarray(P[keep]), np.ascontiguousarray(CP[keep]), S)
-    pos = {int(k): i for i, k in enumerate(keep)}
+    return z, (P, CP, S), m, turn
 
-    vs = np.arange(2, G + 1)
+
+def turn_regret(turn, W, plans, us, vs, m=None, keep=None):
+    """
+    Turn regret, under the exact W, of planning each turn with each table in
+    plans ({name: W_plan}); with m and keep, also of the one-player policy
+    ("one"). Returns ({name: R[u, v]}, worst |exact plan - W|, the check).
+    """
     end_exact = 1.0 - W.T[:, vs]          # [w, v]: my turn ends on w, opponent on v to throw
-    end_race = 1.0 - Wr.T[:, vs]
-    us = list(range(2, min(U_LOW, G) + 1)) + list(range(U_LOW + 20, G + 1, 20))
-    R_race = np.full((G + 1, G + 1), np.nan)
-    R_one = np.full((G + 1, G + 1), np.nan)
+    ends = {k: 1.0 - Wp.T[:, vs] for k, Wp in plans.items()}
+    R = {k: np.full((G + 1, G + 1), np.nan) for k in list(plans) + (["one"] if m is not None else [])}
+    pos = None if keep is None else {int(k): i for i, k in enumerate(keep)}
     check = 0.0
     for u in us:
-        fixed = {}
-        for w in range(max(2, u - 2 * M), u + 1):
-            fixed[(w, 3)] = pos[int(m.policy(w, 3, u))]
-        for w in range(max(2, u - M), u + 1):
-            fixed[(w, 2)] = pos[int(m.policy(w, 2, u))]
-        fixed[(u, 1)] = pos[int(m.policy(u, 1, u))]
+        if m is not None:
+            fixed = {(w, 3): pos[int(m.policy(w, 3, u))] for w in range(max(2, u - 2 * M), u + 1)}
+            fixed.update({(w, 2): pos[int(m.policy(w, 2, u))] for w in range(max(2, u - M), u + 1)})
+            fixed[(u, 1)] = pos[int(m.policy(u, 1, u))]
         for c in range(0, len(vs), VCHUNK):
             sl = slice(c, c + VCHUNK)
-            pr, best = turn.plan_and_price(u, end_race[:, sl], end_exact[:, sl])
-            po, _ = turn.plan_and_price(u, None, end_exact[:, sl], fixed=fixed)
-            R_race[u, vs[sl]] = best - pr
-            R_one[u, vs[sl]] = best - po
+            best = None
+            for k, end in ends.items():
+                pr, best = turn.plan_and_price(u, end[:, sl], end_exact[:, sl])
+                R[k][u, vs[sl]] = best - pr
+            if m is not None:
+                po, best = turn.plan_and_price(u, None, end_exact[:, sl], fixed=fixed)
+                R["one"][u, vs[sl]] = best - po
             check = max(check, float(np.abs(best - W[u, vs[sl]]).max()))
+    return R, check
+
+
+def analyse(tid):
+    from darts.race import visit_kernel
+    t0 = time.perf_counter()
+    z, (P, CP, S), m, turn = setup(tid)
+    W, Wr = z["W"], z["W_race"]
+    occ1, occ2 = occupancy(visit_kernel(P, CP, S, m, G))
+    occ = occ1 + occ2
+    vs = np.arange(2, G + 1)
+    us = list(range(2, min(U_LOW, G) + 1)) + list(range(U_LOW + 20, G + 1, 20))
+    R, check = turn_regret(turn, W, {"race": Wr}, us, vs, m=m, keep=z["keep"])
+    R_race, R_one = R["race"], R["one"]
     np.savez_compressed(os.path.join(OUT, f"analysis_{tid}.npz"), R_race=R_race, R_one=R_one, occ=occ,
                         us=np.array(us))
 
@@ -195,12 +215,47 @@ def analyse(tid):
     return row
 
 
+def full_grid_check(tid, u_stride=5, v_stride=25, vchunk=10):
+    """
+    Did solving on the candidate points miss an aim? For a sample of turn starts,
+    the best turn over the whole aiming grid, given the exact values after the
+    turn, against the solver's W. Returns the largest and mean gain.
+    """
+    z, (P, CP, S), _, _ = setup(tid)
+    W = z["W"]
+    turn = Turn(P, CP, S)
+    vs = np.arange(2, G + 1, v_stride)
+    us = list(range(2, min(U_LOW, G) + 1, u_stride)) + list(range(U_LOW + 40, G + 1, 40))
+    gains = []
+    for u in us:
+        for c in range(0, len(vs), vchunk):
+            v = vs[c:c + vchunk]
+            end = 1.0 - W.T[:, v]
+            _, best = turn.plan_and_price(u, end, end)
+            gains.append(best - W[u, v])
+    g = np.concatenate(gains)
+    return dict(id=tid, full_grid_max_gain=float(g.max()), full_grid_mean_gain=float(g.mean()),
+                full_grid_states=len(g))
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--full-grid", action="store_true",
+                    help="instead: check the candidate points against the full aiming grid")
     args = ap.parse_args()
+    if args.full_grid:
+        ids = [t for t, *_ in PILOT if os.path.exists(path(t)) and (not args.only or t in args.only)]
+        csv = os.path.join(OUT, "full_grid_check.csv")
+        old = pd.read_csv(csv, dtype={"id": str}) if os.path.exists(csv) else pd.DataFrame(columns=["id"])
+        with Pool(args.jobs, initializer=_limit_threads) as pool:
+            for row in pool.imap_unordered(full_grid_check, ids):
+                print(row, flush=True)
+                old = pd.concat([old[old.id != row["id"]], pd.DataFrame([row])]).sort_values("id")
+                old.to_csv(csv, index=False)
+        return
     ids = [t for t, *_ in PILOT if os.path.exists(path(t)) and (not args.only or t in args.only)]
     csv = os.path.join(OUT, "decisions.csv")
     old = pd.read_csv(csv, dtype={"id": str}) if os.path.exists(csv) else pd.DataFrame(columns=["id"])
