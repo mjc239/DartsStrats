@@ -98,13 +98,14 @@ then the model starts growing.
 
 ## 7 · Which rule should learn the player?
 
-Notebook 11 learned a player during a game with one decision rule. 27 asks whether Thompson sampling, or anything else, does better. 28 removes the grid those rules leaned on: values for any throw, without solving it. 29 uses that to learn the whole throw (size, shape, lean, tail and pull) and asks whether it pays.
+Notebook 11 learned a player during a game with one decision rule. 27 asks whether Thompson sampling, or anything else, does better. 28 removes the grid those rules leaned on: values for any throw, without solving it. 29 uses that to learn the whole throw (size, shape, lean, tail and pull) and asks whether it pays. 30 lets the surrogate's own uncertainty choose which throws to solve.
 
 | | asks | finds |
 |---|---|---|
 | **27** Which rule learns a player? | Nine decision rules, seven players, 150 sessions of ten legs, every rule facing the same darts and every decision priced under the true throw | **Not Thompson sampling.** The posterior-weighted rule (11's) is best or tied-best whenever the belief can represent the player; Thompson sampling is worse in every such scenario by **0.004-0.040 visits a leg** (z 5-17), worst in the first leg, where redrawing per leg gives up **0.23** visits. Information-directed sampling makes the same decisions at 2.6 times the cost, and paying for information on near-ties loses. Learning matters when the stated standard is wrong (0.41 a leg lost by never learning, against 0.02). **The belief matters far more than the rule**: a round belief reads a heavy-tailed league player as a 23.8 mm thrower and every rule trusting it loses **0.56-0.61** a leg, six times more than not learning; adding heavy-tailed throws to the belief cuts that to **0.013** at almost no cost elsewhere. A tall thrower still needs shape in the belief |
 | **28** A surrogate for the solved game | Values for any throw (size, shape, lean, tail; pull by translation) without an MDP solve | **Compress, then regress.** 40 principal components of the value tables (one carries **99.74%** of the variation) and a Gaussian process per component, fitted to 256 exact solves. On 48 held-out throws its decisions cost **0.0001 visits per aim** on average and 0.024 at the single worst of 120,000; the nearest solved throw costs ten times as much. Its uncertainty is calibrated (**95.3%** of errors within 2 sd) once the components' own truncation error is included. About 10 s a throw becomes about 16 ms. Weakest at the tight, elongated Gaussian edge of the design. The outcome probabilities are still computed exactly; learning them too is next |
 | **29** Learning the whole throw | Notebook 27 again with a continuous belief: 512 particles over size, shape, lean, tail and pull, an exact pixel-sum update, and "route 2" decisions (exact outcome probabilities at sigma points, 28's values). Seven players a grid cannot describe, 24 sessions of 8 legs, eight rules | **Going continuous costs nothing; learning shape and pull from scores does not pay.** Continuous B over size and tail matches the wide grid of 27 to within **0.002** visits a leg on five players (0.015 worse where the grid holds the truth's tail). Adding shape and pull costs **0.03-0.08** a leg on six of seven players (z 2.6-10), including the tall, leaning and pulled ones, because scores barely identify shape (a lean is a fifth learned after ~200 darts); it wins only on the player wrong in every way, where the stated standard does as well. The pull starts to pay after ~150 darts. Plug-in equals B; Thompson sampling costs **0.29** a leg. **Landing positions** instead of scores halve the shape error and the pull error in 100 darts. Exact outcome tables for any throw now take 0.07-0.34 s, 7-18 times faster |
+| **30** Choosing the solves | 28's design grown from the same 64 throws to 256 in batches of 32, three ways: continuing the Sobol sequence, maximum variance, and integrated variance (exact batch updates with the hyperparameters fixed); three candidate pools. Then four ways to estimate the truncation variance | **Half the solves for the same values, but no better decisions.** Integrated variance at 96 and 128 throws matches Sobol at about **195 and 214**, and ends 14% better at 256 (0.0063 against 0.0073 visits). Decision loss stays at **0.0001** visits per aim in every design, within the spread across seeds: a floor the choice of solves does not touch. The active rules spend their solves on elongated (50-71% beyond 1.6 : 1, against 36%) and heavy-tailed throws, not on size; maximum variance piles them onto the edges. In-sample truncation is too narrow below about 256 throws (**90-92%** within 2 sd at 128); 5-fold cross-validation gives 94-97%, and leave-one-out is no different, so the remaining over-coverage at 1 sd is peaked, heavy-tailed errors rather than smaller folds. For the two-player surrogate, where a solve takes 15 minutes: integrated variance and 5-fold truncation |
 
 ---
 
@@ -136,6 +137,7 @@ machine, so those are upper bounds.
 | 27 | Which rule learns a player? | 36 s |
 | 28 | A surrogate for the solved game | 1 m 30 |
 | 29 | Learning the whole throw | 35 s |
+| 30 | Choosing the solves | 5 s |
 | 23 | Measuring a Student-t player | 13 m 22 |
 | 21 | Is a throw Gaussian? | 11 m 14 |
 | 15 | Fast enough to play with | 15 m 16 |
@@ -181,7 +183,7 @@ theorem.
 most of the above. 13, 14, 16 and 17 were all considerably quicker on the coarser
 board, and considerably less trustworthy.
 
-### The scripts behind 09, 17, 20, 21, 22, 27, 28 and 29
+### The scripts behind 09, 17, 20, 21, 22, 27, 28, 29 and 30
 
 These are not in the notebook times. Their outputs are committed under
 `results/`, so the notebooks re-run without re-solving.
@@ -205,9 +207,12 @@ These are not in the notebook times. Their outputs are committed under
 | `build_surrogate.py` | 1 h 07 ◦ | `surrogate/solves.npz`, `surrogate/test_metrics.csv` (run with four multithreaded workers sharing four cores; one thread per worker, now the default, should take about 15 m) |
 | `surrogate_test_values.py` | 2 m | adds the held-out values to `surrogate/solves.npz` |
 | `continuous_experiment.py` | 1 h 36 | `continuous/legs.csv.gz`, `continuous/manifest.json` |
+| `surrogate_active_learning.py --seed 0`, `1`, `2` | 1 h 15 | `surrogate/active/` and `active/seed{1,2}/`: `rounds.csv`, `designs.npz`, `manifest.json` (about 25 m a seed; 768 solves in all) |
+| `surrogate_active_decisions.py` | 25 m | `surrogate/active/decisions.csv` |
+| `surrogate_active_calibration.py` | 35 m | `surrogate/active/calibration.csv`, `coverage.csv` |
 | `solve_single_player.py --nu 2.25 3 5` | 15 m | `manifest_student_t.csv`, `student_t/{band}_nu{nu}_{obj}.npz` |
 
-**Total ≈ 15 h 16**, so a full rebuild from nothing is about **24 hours**.
+**Total ≈ 17 h 31**, so a full rebuild from nothing is about **26 hours**.
 
 Run the design scripts in the order listed above: the two-stage study needs the
 lookup table and the robust design, and the simulation study needs the per-band

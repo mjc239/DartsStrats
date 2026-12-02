@@ -126,12 +126,13 @@ class ValueSurrogate:
         """
         truncation: how to estimate the per-entry variance the kept components
         cannot represent. "in-sample" (the default, notebook 28) uses the design's
-        own residuals, which is right for a space-filling design. "cv" uses
-        out-of-fold residuals (components learned on the other folds), which stays
-        honest when the design is not representative of the region, as with a
-        design chosen by active learning, but learns each fold's components from
-        fewer throws and so overstates the error a little. "loo" is the same with
-        one fold per throw: nearly unbiased, at one SVD per throw.
+        own residuals, which is optimistic, by more the fewer the throws: about
+        right for a large space-filling design, too narrow for a small one or one
+        chosen by active learning. "cv" uses out-of-fold residuals (components
+        learned on the other folds), which gets 2-sd coverage right in every design
+        notebook 30 tried; it over-covers at 1 sd because the errors are peaked and
+        heavy-tailed, not because of the smaller folds. "loo" is the same with one
+        fold per throw, at one SVD per throw, and is no different from 5 folds.
         """
         if truncation not in ("in-sample", "cv", "loo"):
             raise ValueError("truncation must be 'in-sample', 'cv' or 'loo'")

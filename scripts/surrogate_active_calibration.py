@@ -6,8 +6,9 @@ The predictive variance of each value is the Gaussian processes' variance pushed
 through the components, plus a per-entry truncation variance. Notebook 28
 estimated the truncation variance from the design's own residuals (in-sample),
 which is calibrated for a space-filling design but too small for a design chosen
-by active learning. Cross-validation fixes that but overstates it, because each
-fold's components are learned from fewer throws. This compares four estimates on
+by active learning. Cross-validation was suspected of overstating it, because each
+fold's components are learned from fewer throws; leave-one-out tests that (it does
+not: notebook 30). This compares four estimates on
 every design from scripts/surrogate_active_learning.py (Sobol, max-var, imse; three
 seeds; 128 and 256 throws): in-sample, 5-fold, 10-fold and leave-one-out.
 
