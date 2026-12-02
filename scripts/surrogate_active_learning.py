@@ -117,6 +117,20 @@ def score(sur, Ut, Yt):
                 mean_sd=float(S.mean()))
 
 
+def save(outdir, rows, designs, args, cand_seed, ref_seed, t_start):
+    import pandas as pd
+    pd.DataFrame(rows).to_csv(os.path.join(outdir, "rounds.csv"), index=False)
+    active = {k: v for k, v in designs.items() if k != "passive"}
+    np.savez_compressed(os.path.join(outdir, "designs.npz"),
+                        **{f"U_{k}": v[0][START:] for k, v in active.items()},
+                        **{f"Y_{k}": v[1][START:] for k, v in active.items()})
+    json.dump(dict(start=START, step=STEP, end=END, candidates=N_CAND, reference=N_REF,
+                   candidate_seed=cand_seed, reference_seed=ref_seed, components=40, restarts=args.restarts,
+                   strategies=args.strategies, stored="the throws each active rule added after the first 64",
+                   seconds=round(time.perf_counter() - t_start)),
+              open(os.path.join(outdir, "manifest.json"), "w"), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
@@ -124,8 +138,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0, help="seed for the candidate and reference pools")
     ap.add_argument("--strategies", nargs="*", default=["passive", "max-var", "imse"])
     args = ap.parse_args()
-    out = OUT if args.seed == 0 else os.path.join(OUT, f"seed{args.seed}")
-    os.makedirs(out, exist_ok=True)
+    outdir = OUT if args.seed == 0 else os.path.join(OUT, f"seed{args.seed}")
+    os.makedirs(outdir, exist_ok=True)
 
     z = np.load(os.path.join(ROOT, "results", "surrogate", "solves.npz"))
     U0, Y0 = z["U_train"], z["Y_train"].astype(np.float64)
@@ -157,25 +171,17 @@ def main():
             avail = np.flatnonzero(~used)
             pick = avail[choose_batch(sur, U, cand[avail], ref, STEP, kind)]
             used[pick] = True
-            out = pool.map(_solve, [cand[i] for i in pick], chunksize=1)
-            for (_, m_, _) in out:
+            solved = pool.map(_solve, [cand[i] for i in pick], chunksize=1)
+            for (_, m_, _) in solved:
                 assert all(np.array_equal(m_[t], mask[t]) for t in TABLES)
             U = np.vstack([U, cand[pick]])
-            Y = np.vstack([Y, np.stack([o[0] for o in out])])
+            Y = np.vstack([Y, np.stack([o[0] for o in solved])])
+            designs[kind] = (U, Y.astype(np.float32))
+            save(outdir, rows, designs, args, cand_seed, ref_seed, t_start)    # after every batch
         designs[kind] = (U, Y.astype(np.float32))
 
-    import pandas as pd
-    pd.DataFrame(rows).to_csv(os.path.join(out, "rounds.csv"), index=False)
-    active = {k: v for k, v in designs.items() if k != "passive"}
-    np.savez_compressed(os.path.join(out, "designs.npz"),
-                        **{f"U_{k}": v[0][START:] for k, v in active.items()},
-                        **{f"Y_{k}": v[1][START:] for k, v in active.items()})
-    json.dump(dict(start=START, step=STEP, end=END, candidates=N_CAND, reference=N_REF,
-                   candidate_seed=cand_seed, reference_seed=ref_seed, components=40, restarts=args.restarts,
-                   strategies=args.strategies, stored="the throws each active rule added after the first 64",
-                   seconds=round(time.perf_counter() - t_start)),
-              open(os.path.join(out, "manifest.json"), "w"), indent=1)
-    print(f"wrote {out} in {time.perf_counter() - t_start:.0f}s")
+    save(outdir, rows, designs, args, cand_seed, ref_seed, t_start)
+    print(f"wrote {outdir} in {time.perf_counter() - t_start:.0f}s")
     pool.close()
 
 
