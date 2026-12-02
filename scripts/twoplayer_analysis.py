@@ -237,27 +237,50 @@ def turn_aims(turn, u, end):
     return used
 
 
-def full_grid_check(tid, u_stride=5, v_stride=25, vchunk=10):
+def full_grid_check(tid, u_stride=3, v_stride=10, vchunk=10):
     """
-    Did solving on the candidate points miss an aim? For a sample of turn starts,
-    the best turn over the whole aiming grid, given the exact values after the
-    turn, against the solver's W. Returns the largest and mean gain.
+    Decisions on the whole aiming grid, at a sample of turn starts (every
+    u_stride-th score up to 181, every 40th above; every v_stride-th opponent
+    score). With the solved W as the value after the turn:
+
+    * gain: the best turn over all 9,041 points against the solver's W, so how
+      much solving on the candidate points left behind;
+    * full-grid turn regret of race plus lookahead and of the one-player policy,
+      against that best turn. These do not depend on which points were
+      candidates, so they are the fair version of analyse()'s regrets.
     """
-    z, (P, CP, S), _, _ = setup(tid)
-    W = z["W"]
+    t0 = time.perf_counter()
+    z, (P, CP, S), m, _ = setup(tid)
+    W, Wr = z["W"], z["W_race"]
     turn = Turn(P, CP, S)
     vs = np.arange(2, G + 1, v_stride)
     us = list(range(2, min(U_LOW, G) + 1, u_stride)) + list(range(U_LOW + 40, G + 1, 40))
-    gains = []
+    gain = np.full((G + 1, G + 1), np.nan)
+    R_race = np.full((G + 1, G + 1), np.nan)
+    R_one = np.full((G + 1, G + 1), np.nan)
     for u in us:
+        fixed = {(w, 3): int(m.policy(w, 3, u)) for w in range(max(2, u - 2 * M), u + 1)}
+        fixed.update({(w, 2): int(m.policy(w, 2, u)) for w in range(max(2, u - M), u + 1)})
+        fixed[(u, 1)] = int(m.policy(u, 1, u))
         for c in range(0, len(vs), vchunk):
             v = vs[c:c + vchunk]
             end = 1.0 - W.T[:, v]
-            _, best = turn.plan_and_price(u, end, end)
-            gains.append(best - W[u, v])
-    g = np.concatenate(gains)
-    return dict(id=tid, full_grid_max_gain=float(g.max()), full_grid_mean_gain=float(g.mean()),
-                full_grid_states=len(g))
+            pr, best = turn.plan_and_price(u, 1.0 - Wr.T[:, v], end)
+            po, _ = turn.plan_and_price(u, None, end, fixed=fixed)
+            gain[u, v] = best - W[u, v]
+            R_race[u, v] = best - pr
+            R_one[u, v] = best - po
+    np.savez_compressed(os.path.join(OUT, f"full_grid_{tid}.npz"), gain=gain, R_race=R_race, R_one=R_one)
+    lo = np.zeros(G + 1, bool)
+    lo[2:min(U_LOW, G) + 1] = True
+    row = dict(id=tid, seconds=round(time.perf_counter() - t0), states=int(np.isfinite(gain).sum()),
+               gain_mean=float(np.nanmean(gain)), gain_max=float(np.nanmax(gain)))
+    for name, R in (("race", R_race), ("one", R_one)):
+        row[f"{name}_regret_mean"] = float(np.nanmean(R[lo]))
+        row[f"{name}_regret_max"] = float(np.nanmax(R[lo]))
+        row[f"{name}_regret_high_mean"] = float(np.nanmean(R[~lo]))
+        row[f"{name}_regret_high_max"] = float(np.nanmax(R[~lo]))
+    return row
 
 
 def main():
