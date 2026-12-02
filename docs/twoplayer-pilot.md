@@ -1,0 +1,155 @@
+# The two-player surrogate pilot
+
+Plan and running log for roadmap §3.3. Started 2 December 2026. This file is
+updated as each phase finishes, so a new session can pick up from here.
+
+## The question
+
+The app gives one-player advice: minimise your own visits. In a real leg the
+opponent's score matters, and the full two-player game (`ThreeDartLeg`) costs
+about 15 minutes or more per throw to solve, far too slow for an app or for
+fitting a player. Can it be made cheap?
+
+There are three candidates, in order of preference:
+
+1. **The race model alone** (`darts/race.py`). Each player plays their one-player
+   policy and the leg is a race between two independent visit counts. Seconds
+   to compute, and it already handles players of different standards. A first
+   look at one throw (15 mm round) found it within 0.001 win probability on
+   average.
+2. **Race plus one-turn lookahead.** Choose this turn's darts with the full game's
+   rules but the race's win probabilities after the turn. Still cheap, and it
+   lets the advice react to the opponent ("they are on 40, so go for it").
+3. **A surrogate for the correction** `D = W - W_race`, notebook 28's
+   compress-then-regress applied to D, with solves chosen by integrated variance
+   (notebook 30). Only needed if 1 and 2 are not good enough.
+
+The pilot measures whether 1 or 2 suffice, and if not, whether 3 is feasible.
+
+## Phases
+
+Each phase ends with a decision. The plan after a decision point is a default,
+not a commitment.
+
+### Phase 0: tooling (done 2 Dec)
+
+* `darts/race.py`: visit kernel, visit-count distributions, race probabilities.
+  Tested against the one-player solver's expected visits and against a
+  dart-by-dart simulation (`tests/test_race.py`).
+* `scripts/twoplayer_pilot.py`: per throw, the one-player solves, the race and
+  the full game on the candidate aiming points. Checkpoints every 10 diagonals,
+  writes each finished throw atomically, and with `--commit` commits and
+  pushes each one as it finishes. Rerunning resumes.
+
+### Phase 1: twelve full solves
+
+Both players throw the same way. Throws in the surrogate's coordinates:
+
+| id | throw | why |
+|---|---|---|
+| 01 | round 6 mm | tight edge |
+| 02 | round 28 mm | wide edge |
+| 03 | heavy-tailed 13 mm, ν 2.5 | tail (pairs with 09) |
+| 04 | tall 10 mm, 1.6 : 1 | shape |
+| 05 | round 9 mm | size ladder |
+| 06 | round 19 mm | size ladder |
+| 07 | heavy-tailed 8 mm, ν 2.5 | tail, tight |
+| 08 | heavy-tailed 22 mm, ν 2.5 | tail, wide |
+| 09 | round 13 mm | size ladder; pairs with 03 |
+| 10 | tall 20 mm, 1.6 : 1, ν 5 | shape and tail |
+| 11 | wide 14 mm, 1.6 : 1 | the other shape |
+| 12 | leaning 16 mm, 1.6 : 1 at 45°, ν 5 | lean |
+
+The first four span the region, so the first look (Phase 2a) can start while the
+other eight run. The stored 15 mm solve (`results/leg3_501_sigma15.npz`, on a
+slightly different grid) is a free thirteenth throw and a check on the grid.
+
+Saved to `results/twoplayer/pilot/` (`throw_{id}.npz`, `summary.csv`).
+
+### Phase 2: what the correction looks like
+
+For each throw:
+
+* **Accuracy of the race:** |W − W_race| at 501 v 501, mean and worst over all
+  states, by region (both above 170, one in a finish, both in a finish).
+  Weighted by how often a leg actually passes through each state (the product of
+  the two players' one-player visit occupancies), not only uniformly.
+* **Decisions** (per-dart regret in win probability, the same measure as
+  notebook 28's decision loss): at every state with the thrower on 181 or less,
+  each of the turn's three darts chosen by
+  * the one-player policy (ignore the opponent),
+  * race plus one-turn lookahead,
+  then priced under the exact game. Mean, occupancy-weighted mean, worst.
+* **Candidate-point check:** on two throws, the best Q over the full aiming grid
+  (9,041 points) against the reduced set, using the solved W. This bounds the
+  error from solving on candidate points, which were chosen by one-player
+  policies and might miss an aim only a two-player game wants.
+
+Across throws:
+
+* **Does D compress?** PCA of the twelve D tables (restricted to where D is
+  not negligible), with leave-one-out reconstruction error against the number
+  of components. The same for W itself, to see whether correcting the race
+  beats regressing W directly.
+* **Is it smooth in the throw?** D's size and shape along the round-size ladder
+  (6, 9, 13, 19, 28) and the paired comparisons (tail: 03 v 09; shape: 04, 11).
+
+**Decision point A.**
+
+* *If race plus lookahead costs less than about 1e-4 win probability per dart
+  on average, and less than 0.005 at worst on reachable states, for every
+  throw:* advice needs no surrogate. Go to Phase 4 (unequal players) with the
+  race, and write up.
+* *If decisions need the correction and D compresses (say ten components
+  leave-one-out within 20% of the D's size):* Phase 3.
+* *If D does not compress:* look for a better representation before more
+  solves. Candidates: D on the endgame block only (both scores up to about
+  200); D as a function of the race's own quantities (the two visit-count
+  distributions) rather than of (u, v); or a coarser board for the solves.
+
+### Phase 3 (if needed): the correction surrogate
+
+* Fit `ValueSurrogate`-style compress-then-regress to D over the twelve, with
+  the truncation variance by 5-fold cross-validation (notebook 30).
+* Grow the design by integrated variance in batches of 4 (one per core),
+  scoring each batch on 4 held-out solves (Sobol points, solved once), until
+  the decision regret stops improving. Budget about 30 more solves.
+
+### Phase 4: unequal players
+
+The app's real case is two different players. The race handles it already; the
+full game needs an asymmetric `ThreeDartLeg` (two transition sets, two value
+tables coupled on each diagonal), at about twice the cost.
+
+* Implement it; check it reproduces the symmetric solve when both throws are the
+  same.
+* Solve about 6 pairs (a tight against a wide player, Gaussian against
+  heavy-tailed, and so on) and measure the race's accuracy and decisions as in
+  Phase 2.
+* If a correction surrogate is needed (Phase 3), its input becomes both throws,
+  8 numbers. Test whether the correction separates, roughly D(A, B) ≈ a function
+  of A plus a function of B, before paying for a design in 8 dimensions.
+
+### Phase 5: write-up
+
+Notebook 31, the experiments README and the roadmap. Then, if the answer is the
+race plus lookahead, the app is the natural next step (a two-player mode in the
+Aim Advisor), which would be a separate piece of work.
+
+## Saving and resuming
+
+* Running solves checkpoint every 10 diagonals to
+  `results/twoplayer/pilot/checkpoints/` (not committed). These survive a
+  container restart; rerun the same command to resume.
+* Finished throws are committed and pushed by the driver as they finish.
+* Analysis scripts write their tables to `results/twoplayer/pilot/` and are
+  committed at the end of each phase.
+* This file's log below is updated at each phase.
+
+Resume command:
+
+    python scripts/twoplayer_pilot.py --jobs 4 --commit
+
+## Log
+
+* **2 Dec.** Phase 0 done. Phase 1 started.
