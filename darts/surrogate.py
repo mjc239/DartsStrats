@@ -129,10 +129,12 @@ class ValueSurrogate:
         own residuals, which is right for a space-filling design. "cv" uses
         out-of-fold residuals (components learned on the other folds), which stays
         honest when the design is not representative of the region, as with a
-        design chosen by active learning.
+        design chosen by active learning, but learns each fold's components from
+        fewer throws and so overstates the error a little. "loo" is the same with
+        one fold per throw: nearly unbiased, at one SVD per throw.
         """
-        if truncation not in ("in-sample", "cv"):
-            raise ValueError("truncation must be 'in-sample' or 'cv'")
+        if truncation not in ("in-sample", "cv", "loo"):
+            raise ValueError("truncation must be 'in-sample', 'cv' or 'loo'")
         self.k = n_components
         self.restarts = restarts
         self.seed = seed
@@ -154,7 +156,7 @@ class ValueSurrogate:
         if self.truncation == "in-sample":
             self.truncation_var_ = ((Y - self.mean_ - Z @ self.components_) ** 2).mean(axis=0)
         else:
-            self.truncation_var_ = self._cv_truncation(Y, k)
+            self.truncation_var_ = self._cv_truncation(Y, k, len(Y) if self.truncation == "loo" else self.folds)
         self.gps_ = []
         for j in range(k):
             kern = (ConstantKernel(1.0, (1e-6, 1e6))
@@ -166,12 +168,13 @@ class ValueSurrogate:
             self.gps_.append(gp)
         return self
 
-    def _cv_truncation(self, Y, k):
+    def _cv_truncation(self, Y, k, folds=None):
         """Per-entry mean squared residual of each throw projected on components learned without it."""
+        folds = self.folds if folds is None else folds
         rng = np.random.default_rng(self.seed)
-        fold = rng.permutation(len(Y)) % self.folds
+        fold = rng.permutation(len(Y)) % folds
         acc = np.zeros(Y.shape[1])
-        for f in range(self.folds):
+        for f in range(folds):
             tr, te = fold != f, fold == f
             mu = Y[tr].mean(axis=0)
             _, _, W = np.linalg.svd(Y[tr] - mu, full_matrices=False)

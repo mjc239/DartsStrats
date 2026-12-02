@@ -86,5 +86,8 @@ def test_cross_validated_truncation_is_out_of_sample():
     b = ValueSurrogate(n_components=3, restarts=0, truncation="cv").fit(U, Y)
     assert np.allclose(a.predict(U[:3]), b.predict(U[:3]))          # the means do not change
     assert b.truncation_var_.mean() > a.truncation_var_.mean()
+    c = ValueSurrogate(n_components=3, restarts=0, truncation="loo").fit(U, Y)
+    # leave-one-out learns each throw's components from more data than 5-fold, so it sits between
+    assert a.truncation_var_.mean() < c.truncation_var_.mean() <= b.truncation_var_.mean() * 1.05
     with pytest.raises(ValueError):
         ValueSurrogate(truncation="other")
