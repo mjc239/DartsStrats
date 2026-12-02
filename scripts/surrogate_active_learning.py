@@ -24,9 +24,13 @@ After each batch, the surrogate is refitted from scratch and scored on notebook
 28's 48 held-out throws (value error, calibration). The final designs are also
 scored by decision loss, as notebook 28 did.
 
-Writes results/surrogate/active/{rounds.csv, designs.npz, decisions.csv, manifest.json}.
+Writes results/surrogate/active/ (seed 0) or results/surrogate/active/seed{n}/:
+rounds.csv, designs.npz and manifest.json. A design is built by appending, so
+the design at any size is a prefix of the final one; designs.npz stores only the
+throws each active rule added (the first 64, and the passive design, are
+notebook 28's, in results/surrogate/solves.npz).
 
-    python scripts/surrogate_active_learning.py [--jobs 4]
+    python scripts/surrogate_active_learning.py [--jobs 4] [--seed 1] [--strategies max-var imse]
 """
 import os
 import sys
@@ -117,27 +121,31 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--restarts", type=int, default=2)
+    ap.add_argument("--seed", type=int, default=0, help="seed for the candidate and reference pools")
+    ap.add_argument("--strategies", nargs="*", default=["passive", "max-var", "imse"])
     args = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True)
+    out = OUT if args.seed == 0 else os.path.join(OUT, f"seed{args.seed}")
+    os.makedirs(out, exist_ok=True)
 
     z = np.load(os.path.join(ROOT, "results", "surrogate", "solves.npz"))
     U0, Y0 = z["U_train"], z["Y_train"].astype(np.float64)
     Ut, Yt = z["U_test"], z["Y_test"].astype(np.float64)
     mask = {t: z[f"mask_{t}"] for t in TABLES}
-    cand = design(N_CAND, seed=11)
-    ref = design(N_REF, seed=12)
+    cand_seed, ref_seed = 11 + 10 * args.seed, 12 + 10 * args.seed
+    cand = design(N_CAND, seed=cand_seed)
+    ref = design(N_REF, seed=ref_seed)
 
     rows, designs, t_start = [], {}, time.perf_counter()
     pool = Pool(args.jobs, initializer=_limit_threads)
 
-    for kind in ["passive", "max-var", "imse"]:
+    for kind in args.strategies:
         U, Y = U0[:START].copy(), Y0[:START].copy()
         used = np.zeros(N_CAND, bool)
         while True:
             t0 = time.perf_counter()
             sur = ValueSurrogate(40, restarts=args.restarts).fit(U, Y)
             fit_s = time.perf_counter() - t0
-            r = dict(strategy=kind, n=len(U), fit_seconds=round(fit_s, 1), **score(sur, Ut, Yt))
+            r = dict(seed=args.seed, strategy=kind, n=len(U), fit_seconds=round(fit_s, 1), **score(sur, Ut, Yt))
             rows.append(r)
             print(f"{kind:8s} n={len(U):3d}  rms {r['rms']:.4f}  mean|e| {r['mean_abs']:.4f}  "
                   f"within 2 sd {r['within_2sd']:.3f}  ({time.perf_counter() - t_start:.0f}s)", flush=True)
@@ -157,15 +165,17 @@ def main():
         designs[kind] = (U, Y.astype(np.float32))
 
     import pandas as pd
-    pd.DataFrame(rows).to_csv(os.path.join(OUT, "rounds.csv"), index=False)
-    np.savez_compressed(os.path.join(OUT, "designs.npz"),
-                        **{f"U_{k}": v[0] for k, v in designs.items()},
-                        **{f"Y_{k}": v[1] for k, v in designs.items()})
+    pd.DataFrame(rows).to_csv(os.path.join(out, "rounds.csv"), index=False)
+    active = {k: v for k, v in designs.items() if k != "passive"}
+    np.savez_compressed(os.path.join(out, "designs.npz"),
+                        **{f"U_{k}": v[0][START:] for k, v in active.items()},
+                        **{f"Y_{k}": v[1][START:] for k, v in active.items()})
     json.dump(dict(start=START, step=STEP, end=END, candidates=N_CAND, reference=N_REF,
-                   candidate_seed=11, reference_seed=12, components=40, restarts=args.restarts,
+                   candidate_seed=cand_seed, reference_seed=ref_seed, components=40, restarts=args.restarts,
+                   strategies=args.strategies, stored="the throws each active rule added after the first 64",
                    seconds=round(time.perf_counter() - t_start)),
-              open(os.path.join(OUT, "manifest.json"), "w"), indent=1)
-    print(f"wrote {OUT} in {time.perf_counter() - t_start:.0f}s")
+              open(os.path.join(out, "manifest.json"), "w"), indent=1)
+    print(f"wrote {out} in {time.perf_counter() - t_start:.0f}s")
     pool.close()
 
 
