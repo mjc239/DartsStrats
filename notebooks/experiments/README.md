@@ -1,6 +1,6 @@
 # The experiments
 
-Twenty-eight notebooks, in seven phases. Each phase exists because the previous one
+Thirty-one notebooks, in eight phases. Each phase exists because the previous one
 exposed a gap, so they read best in order — but every notebook states its own
 question and answers it, and the verdict sections are self-contained.
 
@@ -109,6 +109,16 @@ Notebook 11 learned a player during a game with one decision rule. 27 asks wheth
 
 ---
 
+## 8 · Two players
+
+Notebook 04 solved the two-player leg for one throw and showed that ignoring the opponent costs real legs. A full solve takes 12-50 minutes a throw, so 31 asks whether the app can get opponent-aware advice without one: from a race between two one-player solves, a surrogate for the difference, or neither.
+
+| | asks | finds |
+|---|---|---|
+| **31** The two-player pilot | Twelve full solves of equal players (6-28 mm; round, heavy-tailed, tall, wide, leaning) and six pairs of unequal ones (a new asymmetric solver). How close is the race between two one-player solves, `W_race = Σ P(N_A = n) P(N_B ≥ n)`, and what do its decisions cost? Every turn plan is priced under the exact game on all 9,041 aiming points and weighted by how often a leg visits each state | **No surrogate needed.** The race gets 501 v 501 right to 0.0003 for ten of twelve equal throws (0.0026 at worst, 6 mm and an underdog). Ignoring the opponent costs **0.0026** a leg on average (up to 0.0071); race plus a one-turn lookahead recovers 90%, but misprices end-of-turn scores unevenly, so for tight throws it loses in the scoring phase. The correction `W - W_race` **does not compress**: nine components of eleven throws leave 44-87% of a twelfth, and planning with the rebuilt correction is no better than the race. With unequal players the underdog must react while still scoring (switching to the one-player policy above 181 costs pair 04's underdog **0.0056** a leg). **Rule: race plus lookahead at 181 or less, or whenever the race puts me behind; the one-player policy otherwise**: 0.0002 a leg for equal players, 0.0001 for unequal (92-94% of the loss recovered). The cut-off (W_race < 0.5) was fixed against 0.3 before eight held-out cases, which could not separate them |
+
+---
+
 ## Run times
 
 Measured on 4 cores. Notebooks marked ◦ ran with two or three jobs sharing the
@@ -138,6 +148,7 @@ machine, so those are upper bounds.
 | 28 | A surrogate for the solved game | 1 m 30 |
 | 29 | Learning the whole throw | 35 s |
 | 30 | Choosing the solves | 5 s |
+| 31 | The two-player pilot | 5 s |
 | 23 | Measuring a Student-t player | 13 m 22 |
 | 21 | Is a throw Gaussian? | 11 m 14 |
 | 15 | Fast enough to play with | 15 m 16 |
@@ -183,7 +194,7 @@ theorem.
 most of the above. 13, 14, 16 and 17 were all considerably quicker on the coarser
 board, and considerably less trustworthy.
 
-### The scripts behind 09, 17, 20, 21, 22, 27, 28, 29 and 30
+### The scripts behind 09, 17, 20, 21, 22, 27, 28, 29, 30 and 31
 
 These are not in the notebook times. Their outputs are committed under
 `results/`, so the notebooks re-run without re-solving.
@@ -211,6 +222,11 @@ These are not in the notebook times. Their outputs are committed under
 | `surrogate_active_decisions.py` | 25 m | `surrogate/active/decisions.csv` |
 | `surrogate_active_calibration.py` | 35 m | `surrogate/active/calibration.csv`, `coverage.csv` |
 | `solve_single_player.py --nu 2.25 3 5` | 15 m | `manifest_student_t.csv`, `student_t/{band}_nu{nu}_{obj}.npz` |
+| `twoplayer_pilot.py --jobs 4` | 1 h 38 | `twoplayer/pilot/throw_{id}.npz`, `summary.csv` (twelve full solves, 12-50 m each, four at a time) |
+| `twoplayer_analysis.py --full-grid` | 1 h 23 | `twoplayer/pilot/full_grid_{id}.npz`, `full_grid_check.csv` (about 7 m a throw) |
+| `twoplayer_compress.py` | COMPRESS_TIME | `twoplayer/pilot/compress.csv`, `compress_spectrum.csv` |
+| `twoplayer_rules.py`, `twoplayer_rules_all.py` | 15 s | `twoplayer/pilot/rules.csv`, `twoplayer/rules_all.csv` |
+| `twoplayer_pairs.py --jobs 4` | 1 h 52 | `twoplayer/pairs/pair_{id}.npz`, `check_{id}.npz`, `checks.csv` (six pairs, 29-59 m a solve and 12-13 m a check) |
 
 **Total ≈ 17 h 31**, so a full rebuild from nothing is about **26 hours**.
 
