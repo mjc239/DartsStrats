@@ -240,8 +240,8 @@ def turn_aims(turn, u, end):
 def full_grid_check(tid, u_stride=3, v_stride=10, vchunk=10):
     """
     Decisions on the whole aiming grid, at a sample of turn starts (every
-    u_stride-th score up to 181, every 40th above; every v_stride-th opponent
-    score). With the solved W as the value after the turn:
+    u_stride-th score up to 181, every 10th above, down from 501; every
+    v_stride-th opponent score, down from 501). With the solved W as the value after the turn:
 
     * gain: the best turn over all 9,041 points against the solver's W, so how
       much solving on the candidate points left behind;
@@ -253,8 +253,8 @@ def full_grid_check(tid, u_stride=3, v_stride=10, vchunk=10):
     z, (P, CP, S), m, _ = setup(tid)
     W, Wr = z["W"], z["W_race"]
     turn = Turn(P, CP, S)
-    vs = np.arange(2, G + 1, v_stride)
-    us = list(range(2, min(U_LOW, G) + 1, u_stride)) + list(range(U_LOW + 40, G + 1, 40))
+    vs = np.arange(G, 1, -v_stride)[::-1]                    # includes 501
+    us = list(range(2, min(U_LOW, G) + 1, u_stride)) + list(range(G, U_LOW, -10))[::-1]
     gain = np.full((G + 1, G + 1), np.nan)
     R_race = np.full((G + 1, G + 1), np.nan)
     R_one = np.full((G + 1, G + 1), np.nan)
