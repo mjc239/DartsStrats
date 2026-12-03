@@ -201,3 +201,24 @@ Resume command:
   01 0.00065 a leg, 04 0.00063, 05 0.00009. Phase 2 now also searches the
   switching rule (for example on the opponent's score too) over the stored
   regret tables.
+* **3 Dec, Phase 1 complete.** All twelve solves in 98 minutes on four cores
+  (12 to 50 minutes each, roughly in proportion to the candidate points).
+
+  | id | throw | points | W(501, 501) | race | mean abs(W - W_race) | worst | min |
+  |---|---|---|---|---|---|---|---|
+  | 01 | round 6 mm | 155 | 0.6689 | 0.6663 | 0.0011 | 0.036 | 12 |
+  | 02 | round 28 mm | 912 | 0.5321 | 0.5321 | 0.0001 | 0.009 | 50 |
+  | 03 | heavy-tailed 13 mm (nu 2.5) | 338 | 0.5701 | 0.5699 | 0.0010 | 0.018 | 26 |
+  | 04 | tall 10 mm (1.6 : 1) | 219 | 0.6167 | 0.6162 | 0.0029 | 0.040 | 17 |
+  | 05 | round 9 mm | 175 | 0.6261 | 0.6260 | 0.0013 | 0.025 | 16 |
+  | 06 | round 19 mm | 466 | 0.5556 | 0.5555 | 0.0010 | 0.018 | 31 |
+  | 07 | heavy-tailed 8 mm (nu 2.5) | 254 | 0.6131 | 0.6130 | 0.0011 | 0.019 | 26 |
+  | 08 | heavy-tailed 22 mm (nu 2.5) | 643 | 0.5390 | 0.5390 | 0.0002 | 0.010 | 48 |
+  | 09 | round 13 mm | 233 | 0.5857 | 0.5856 | 0.0010 | 0.013 | 22 |
+  | 10 | tall 20 mm (1.6 : 1, nu 5) | 619 | 0.5474 | 0.5473 | 0.0007 | 0.013 | 41 |
+  | 11 | wide 14 mm (1.6 : 1) | 286 | 0.5754 | 0.5757 | 0.0006 | 0.020 | 24 |
+  | 12 | leaning 16 mm (1.6 : 1 at 45 deg, nu 5) | 457 | 0.5629 | 0.5627 | 0.0008 | 0.020 | 28 |
+
+  The race is within 0.0003 at 501 v 501 for every throw except the tightest
+  (6 mm, 0.0026 low) and tall 10 mm (0.0005). The mean gap shrinks with size:
+  about 0.001 for 6 to 19 mm, 0.0001 to 0.0002 for 22 to 28 mm.
