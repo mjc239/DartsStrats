@@ -271,3 +271,19 @@ Resume command:
   committed as it finishes; rerun the same command to resume:
 
       python scripts/twoplayer_pairs.py --jobs 4 --commit
+* **3 Dec, pairs 02 and 04 checked; the Phase 2 rule fails underdogs.** Pair 04's
+  underdog (wide 14 mm against tall 10 mm) loses 0.0056 a leg under "race at
+  181 or less" against 0.00005 with race plus lookahead everywhere: an
+  underdog has to react to the opponent in the scoring phase too, and that
+  outweighs the race's uneven errors there. `scripts/twoplayer_rules_all.py`
+  scores rules that also switch on who is behind, on all checked cases
+  (`results/twoplayer/rules_all.csv`). On the sixteen so far (twelve throws, two
+  pairs times two players) the best by worst case is "u <= 181 or race W < 0.3"
+  (equal players: mean 2.0e-4 a leg, worst 6.6e-4; unequal: mean 1.5e-4, worst
+  2.4e-4); pair 04's underdog drops to 0.6e-4.
+
+  *Guard against tuning on the same cases:* the threshold 0.3 was picked from
+  a grid on these sixteen. Before pairs 01, 03, 05 and 06 are checked, two rules
+  are fixed for them: **0.3** (the best so far) and **0.5** (the principled
+  "I am behind" cut, 8.2e-4 worst so far). The eight held-out player cases
+  decide between them; neither threshold is re-tuned on them.
