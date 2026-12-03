@@ -222,3 +222,39 @@ Resume command:
   The race is within 0.0003 at 501 v 501 for every throw except the tightest
   (6 mm, 0.0026 low) and tall 10 mm (0.0005). The mean gap shrinks with size:
   about 0.001 for 6 to 19 mm, 0.0001 to 0.0002 for 22 to 28 mm.
+* **3 Dec, Phase 2 complete: decision point A.**
+
+  *Decisions* (full grid, loss in win probability per leg from 501 v 501,
+  `full_grid_check.csv`, `rules.csv`):
+
+  | advice | mean over 12 throws | worst |
+  |---|---|---|
+  | ignore the opponent (one-player policy) | 0.0027 | 0.0071 (tall 10 mm) |
+  | race plus lookahead everywhere | 0.00026 | 0.0011 (round 6 mm) |
+  | race plus lookahead at 181 or less, one-player above | 0.00019 | 0.00065 |
+  | the same with the cut-off at 221 | 0.00017 | 0.00063 |
+  | candidate-point shortfall of the solves themselves | 0.00006 | 0.00018 |
+
+  Conditions on the opponent's score do not help. The cut-off at 221 is
+  marginally better but was chosen by looking at these twelve throws
+  (notebook 26's warning), so the rule is the pre-specified boundary, 181.
+  On most throws the rule's loss is within a factor of two of the solves'
+  own error; the exceptions are the tight (6 mm) and tall 10 mm throws.
+
+  *Compression* (`compress.csv`, leave-one-out over twelve throws): the
+  correction D = W - W_race does not compress. Nine components of the other
+  eleven leave 44-87% of a throw's D (and more than all of it for the two wide
+  throws, whose D is tiny). Planning with W_race plus that reconstruction,
+  which is the best any regression on those components could do, averages
+  4.4e-5 turn regret at 181 or less against 3.7e-5 for the race alone; it helps
+  on three throws and hurts on three, badly on tall 10 mm. Regressing W directly
+  is 3-4 times worse than correcting the race.
+
+  **Decision: no correction surrogate (Phase 3 dropped).** Advice is race plus
+  one-turn lookahead at 181 or less and the one-player policy above: two
+  one-player solves (or the one-player surrogate) and one turn of lookahead.
+  The race's values are also good enough to show: within 0.0003 at 501 v 501
+  for ten of twelve throws. **Next: Phase 4**, players of different standards,
+  where the race has to stand without the symmetric case's help.
+  Open, if the residual matters: a two-turn lookahead for the tight and tall
+  throws (6.5e-4 and 6.2e-4 a leg).
