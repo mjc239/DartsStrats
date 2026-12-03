@@ -167,3 +167,22 @@ Resume command:
   full-grid improvements under the solved W, and re-solve. The re-solve also
   measures what the reduction cost. Until then, regrets are relative to the
   best play on the candidate points.
+* **3 Dec, first 501 results.** At 501 the candidate-point shortfall is much
+  smaller (throw 01: mean 3e-5 a turn, 0.00001 a leg), so no re-solve for now.
+  Instead the decision check plans on the full grid at sampled states and uses
+  the solved W only for the value after the turn
+  (`twoplayer_analysis.py --full-grid`), which removes the candidate points from
+  the comparison. The headline measure is the **loss per leg**: each state's
+  turn regret weighted by how often a leg from 501 v 501 starts a turn there.
+  `scripts/twoplayer_watch.sh` runs this on each throw as it lands and pushes.
+* **3 Dec, throws 01 and 04 (first sampling, every 40th score above 181).**
+  Round 6 mm: race plus lookahead loses 0.00002 a leg, ignoring the opponent
+  0.00009. Tall 10 mm: 0.0039 and 0.015. The tall player takes 12 turns a leg to
+  the 6 mm player's 8.6 and spends many more with the opponent on a finish. The
+  race-plus-lookahead loss is mostly in the scoring phase with the opponent
+  close (221 v 82): its values after the turn assume the thrower ignores the
+  opponent from then on, so it misses setting up for a finish it will go for
+  next turn. That points at a two-turn lookahead, or a correction surrogate
+  used as the value after the turn, rather than the race alone. The sampling
+  above 181 was too coarse for a per-leg figure, so it is now every 10th score
+  (opponent scores counted down from 501) and the checks are being rerun.
