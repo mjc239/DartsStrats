@@ -258,3 +258,16 @@ Resume command:
   where the race has to stand without the symmetric case's help.
   Open, if the residual matters: a two-turn lookahead for the tight and tall
   throws (6.5e-4 and 6.2e-4 a leg).
+* **3 Dec, Phase 4 started.** `AsymmetricThreeDartLeg` (darts/mdp_2player.py):
+  the symmetric solver's diagonal step split into prepare, sweep and store, so
+  two players' solvers run side by side, A's pair (a, b) and B's pair (b, a)
+  sharing one fixed point per diagonal. Tested against a brute-force value
+  iteration for two throws, against the symmetric solver for one throw (exact),
+  and for swapping the players. `scripts/twoplayer_pairs.py` solves six pairs
+  of Phase 1 throws on their own candidate points (pro v league, close match,
+  same size with and without a tail, tall v wide, two weaker players, everything
+  different) and runs the full-grid check for each player as the thrower, with
+  the switching rule fixed in Phase 2 (race at 181 or less). Each pair is
+  committed as it finishes; rerun the same command to resume:
+
+      python scripts/twoplayer_pairs.py --jobs 4 --commit
