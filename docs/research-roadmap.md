@@ -494,8 +494,8 @@ look on the stored σ = 15 mm solve found the race between two one-player solves
 on average. The pilot (`docs/twoplayer-pilot.md`, notebook 31) tested that on
 twelve equal-player throws and six unequal pairs:
 
-* **Values:** the race gets 501 v 501 right to 0.0003 for ten of twelve equal
-  throws, 0.0026 at worst.
+* **Values:** the race gets 501 v 501 right to 0.0005 for eleven of twelve
+  equal throws, 0.0026 at worst.
 * **Decisions:** ignoring the opponent costs 0.0026 a leg on average. Race plus a
   one-turn lookahead at 181 or less, or whenever the race puts the player behind,
   and the one-player policy otherwise, recovers 92-94% of that.
