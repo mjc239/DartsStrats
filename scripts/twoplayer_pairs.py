@@ -156,7 +156,8 @@ def check(pid, u_stride=3, v_stride=10, vchunk=10):
             for rows in (slice(2, U_LOW + 1), slice(U_LOW + 1, G + 1)):
                 Rs, O = Rk[rows], occ[rows]
                 ok = np.isfinite(Rs)
-                tot += (Rs[ok] * O[ok]).sum() / O[ok].sum() * O.sum()
+                if ok.any() and O[ok].sum() > 0:          # (a short game has no scoring phase)
+                    tot += (Rs[ok] * O[ok]).sum() / O[ok].sum() * O.sum()
             row[f"{tag}_{k}_per_leg"] = float(tot)
             out[f"{tag}_{k}"] = Rk
         row[f"{tag}_turns_per_leg"] = float(occ.sum())
