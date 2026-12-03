@@ -1,0 +1,283 @@
+id,label,rule,per_leg
+01,round 6 mm,one-player always,0.004157463453162254
+01,round 6 mm,race always,0.0010925991280236122
+01,round 6 mm,race if u <= 60,0.004137721041625141
+01,round 6 mm,race if u <= 100,0.004094131113635383
+01,round 6 mm,race if u <= 130,0.004082088759068346
+01,round 6 mm,race if u <= 160,0.004079459793230823
+01,round 6 mm,race if u <= 181,0.0006500735611506867
+01,round 6 mm,race if u <= 201,0.0006572992244786721
+01,round 6 mm,race if u <= 221,0.00033183978007985825
+01,round 6 mm,race if u <= 241,0.0003426520735955047
+01,round 6 mm,race if u <= 261,0.0002238247382792159
+01,round 6 mm,race if v <= 60,0.004157396271868719
+01,round 6 mm,race if u <= 100 or v <= 60,0.004094120637348001
+01,round 6 mm,race if u <= 100 and v <= 60,0.004157406748156101
+01,round 6 mm,race if u <= 130 or v <= 60,0.0040820893670920335
+01,round 6 mm,race if u <= 130 and v <= 60,0.004157395663845032
+01,round 6 mm,race if u <= 160 or v <= 60,0.004079461232418443
+01,round 6 mm,race if u <= 160 and v <= 60,0.004157394832681098
+01,round 6 mm,race if u <= 181 or v <= 60,0.0006500752483909635
+01,round 6 mm,race if u <= 181 and v <= 60,0.004157394584628442
+01,round 6 mm,race if v <= 100,0.004156856549382183
+01,round 6 mm,race if u <= 100 or v <= 100,0.004094545481318032
+01,round 6 mm,race if u <= 100 and v <= 100,0.004156442181699535
+01,round 6 mm,race if u <= 130 or v <= 100,0.004082850154935754
+01,round 6 mm,race if u <= 130 and v <= 100,0.004156095153514775
+01,round 6 mm,race if u <= 160 or v <= 100,0.004080260471999455
+01,round 6 mm,race if u <= 160 and v <= 100,0.00415605587061355
+01,round 6 mm,race if u <= 181 or v <= 100,0.000650924369401375
+01,round 6 mm,race if u <= 181 and v <= 100,0.0041560057411314955
+01,round 6 mm,race if v <= 130,0.004160179389992914
+01,round 6 mm,race if u <= 100 or v <= 130,0.004097913022469621
+01,round 6 mm,race if u <= 100 and v <= 130,0.004156397481158676
+01,round 6 mm,race if u <= 130 or v <= 130,0.004086276561475475
+01,round 6 mm,race if u <= 130 and v <= 130,0.004155991587585784
+01,round 6 mm,race if u <= 160 or v <= 130,0.004083696131868194
+01,round 6 mm,race if u <= 160 and v <= 130,0.004155943051355542
+01,round 6 mm,race if u <= 181 or v <= 130,0.0006544896844698941
+01,round 6 mm,race if u <= 181 and v <= 130,0.004155763266673706
+01,round 6 mm,race if v <= 170,0.004158482276237005
+01,round 6 mm,race if u <= 100 or v <= 170,0.004105260560693513
+01,round 6 mm,race if u <= 100 and v <= 170,0.004147352829178877
+01,round 6 mm,race if u <= 130 or v <= 170,0.004093333178684171
+01,round 6 mm,race if u <= 130 and v <= 170,0.004147237856621181
+01,round 6 mm,race if u <= 160 or v <= 170,0.004091418113125618
+01,round 6 mm,race if u <= 160 and v <= 170,0.00414652395634221
+01,round 6 mm,race if u <= 181 or v <= 170,0.0006622037391454264
+01,round 6 mm,race if u <= 181 and v <= 170,0.004146352098242266
+02,round 28 mm,one-player always,0.00043781344648949745
+02,round 28 mm,race always,3.410667022933696e-05
+02,round 28 mm,race if u <= 60,0.00018914288143200117
+02,round 28 mm,race if u <= 100,0.00011080600944667108
+02,round 28 mm,race if u <= 130,4.7728493294817715e-05
+02,round 28 mm,race if u <= 160,3.6885044462205344e-05
+02,round 28 mm,race if u <= 181,3.4131471350265875e-05
+02,round 28 mm,race if u <= 201,3.4112078733700625e-05
+02,round 28 mm,race if u <= 221,3.410764111322428e-05
+02,round 28 mm,race if u <= 241,3.410667585511349e-05
+02,round 28 mm,race if u <= 261,3.4106669960735836e-05
+02,round 28 mm,race if v <= 60,0.0002499645323708532
+02,round 28 mm,race if u <= 100 or v <= 60,9.238877896765784e-05
+02,round 28 mm,race if u <= 100 and v <= 60,0.0002683817628498665
+02,round 28 mm,race if u <= 130 or v <= 60,4.4331588460703796e-05
+02,round 28 mm,race if u <= 130 and v <= 60,0.0002533614372049672
+02,round 28 mm,race if u <= 160 or v <= 60,3.635040586825275e-05
+02,round 28 mm,race if u <= 160 and v <= 60,0.0002504991709648058
+02,round 28 mm,race if u <= 181 or v <= 60,3.412827211455754e-05
+02,round 28 mm,race if u <= 181 and v <= 60,0.00024996773160656155
+02,round 28 mm,race if v <= 100,0.00015641676392917566
+02,round 28 mm,race if u <= 100 or v <= 100,6.532999420968795e-05
+02,round 28 mm,race if u <= 100 and v <= 100,0.00020189277916615882
+02,round 28 mm,race if u <= 130 or v <= 100,3.9665593545561225e-05
+02,round 28 mm,race if u <= 130 and v <= 100,0.00016447966367843215
+02,round 28 mm,race if u <= 160 or v <= 100,3.528693071571129e-05
+02,round 28 mm,race if u <= 160 and v <= 100,0.00015801487767566969
+02,round 28 mm,race if u <= 181 or v <= 100,3.412174403704324e-05
+02,round 28 mm,race if u <= 181 and v <= 100,0.00015642649124239828
+02,round 28 mm,race if v <= 130,0.00012673244262247663
+02,round 28 mm,race if u <= 100 or v <= 130,5.836522790180199e-05
+02,round 28 mm,race if u <= 100 and v <= 130,0.0001791732241673457
+02,round 28 mm,race if u <= 130 or v <= 130,3.8830824213512056e-05
+02,round 28 mm,race if u <= 130 and v <= 130,0.0001356301117037823
+02,round 28 mm,race if u <= 160 or v <= 130,3.5029436037810045e-05
+02,round 28 mm,race if u <= 160 and v <= 130,0.00012858805104687193
+02,round 28 mm,race if u <= 181 or v <= 130,3.4119994561603073e-05
+02,round 28 mm,race if u <= 181 and v <= 130,0.00012674391941113941
+02,round 28 mm,race if v <= 170,8.790699522428244e-05
+02,round 28 mm,race if u <= 100 or v <= 170,4.861814844880239e-05
+02,round 28 mm,race if u <= 100 and v <= 170,0.00015009485622215113
+02,round 28 mm,race if u <= 130 or v <= 170,3.7320862324179045e-05
+02,round 28 mm,race if u <= 130 and v <= 170,9.831462619492112e-05
+02,round 28 mm,race if u <= 160 or v <= 170,3.470193797184515e-05
+02,round 28 mm,race if u <= 160 and v <= 170,9.009010171464262e-05
+02,round 28 mm,race if u <= 181 or v <= 170,3.411872745346639e-05
+02,round 28 mm,race if u <= 181 and v <= 170,8.791973912108192e-05
+03,heavy-tailed 13 mm (nu 2.5),one-player always,0.0014052576708785125
+03,heavy-tailed 13 mm (nu 2.5),race always,7.001952148340813e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 60,0.0008366803802915014
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100,0.00032521950687921646
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130,0.00020513633918359603
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160,0.00011815526897018183
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181,7.237596095524e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 201,7.08762047664293e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 221,7.057676543784951e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 241,7.036672836352764e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 261,7.014431930910364e-05
+03,heavy-tailed 13 mm (nu 2.5),race if v <= 60,0.0012770294379725105
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 or v <= 60,0.0003122303893358047
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 and v <= 60,0.0012900185555159223
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 or v <= 60,0.0002040579649325821
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 and v <= 60,0.0012781078122235249
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 or v <= 60,0.00011739403513834833
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 and v <= 60,0.0012777906718043441
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 or v <= 60,7.234737785968907e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 and v <= 60,0.0012770580210680615
+03,heavy-tailed 13 mm (nu 2.5),race if v <= 100,0.0012087333372844539
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 or v <= 100,0.0003094007738287552
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 and v <= 100,0.0012245520703349153
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 or v <= 100,0.0002061291979342083
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 and v <= 100,0.0012077404785338418
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 or v <= 100,0.00011807340340115919
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 and v <= 100,0.0012088152028534767
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 or v <= 100,7.228424844422869e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 and v <= 100,0.0012088250497954652
+03,heavy-tailed 13 mm (nu 2.5),race if v <= 130,0.001133060445281363
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 or v <= 130,0.00030199582947430196
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 and v <= 130,0.0011562841226862772
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 or v <= 130,0.00020405958905976256
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 and v <= 130,0.0011341371954051963
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 or v <= 130,0.00011691775181772074
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 and v <= 130,0.001134297962433824
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 or v <= 130,7.220626507463366e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 and v <= 130,0.0011332301411619693
+03,heavy-tailed 13 mm (nu 2.5),race if v <= 170,0.0007751186591507756
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 or v <= 170,0.0002590329564061868
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 100 and v <= 170,0.0008413052096238053
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 or v <= 170,0.00018947537679815923
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 130 and v <= 170,0.0007907796215362126
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 or v <= 170,0.000106952325353
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 160 and v <= 170,0.0007863216027679575
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 or v <= 170,7.209353383396255e-05
+03,heavy-tailed 13 mm (nu 2.5),race if u <= 181 and v <= 170,0.0007754010862720531
+04,tall 10 mm (1.6 : 1),one-player always,0.0071144309606204666
+04,tall 10 mm (1.6 : 1),race always,0.000845159507805497
+04,tall 10 mm (1.6 : 1),race if u <= 60,0.006587213276516778
+04,tall 10 mm (1.6 : 1),race if u <= 100,0.005619559916632605
+04,tall 10 mm (1.6 : 1),race if u <= 130,0.003182612274266376
+04,tall 10 mm (1.6 : 1),race if u <= 160,0.002944978508030471
+04,tall 10 mm (1.6 : 1),race if u <= 181,0.0006239764791081148
+04,tall 10 mm (1.6 : 1),race if u <= 201,0.0006056857632598595
+04,tall 10 mm (1.6 : 1),race if u <= 221,0.000633038764322074
+04,tall 10 mm (1.6 : 1),race if u <= 241,0.0007280460800759413
+04,tall 10 mm (1.6 : 1),race if u <= 261,0.0007729883810538491
+04,tall 10 mm (1.6 : 1),race if v <= 60,0.0065332346222038585
+04,tall 10 mm (1.6 : 1),race if u <= 100 or v <= 60,0.005373042132702217
+04,tall 10 mm (1.6 : 1),race if u <= 100 and v <= 60,0.006779752406134246
+04,tall 10 mm (1.6 : 1),race if u <= 130 or v <= 60,0.0031472761134939188
+04,tall 10 mm (1.6 : 1),race if u <= 130 and v <= 60,0.006568570782976313
+04,tall 10 mm (1.6 : 1),race if u <= 160 or v <= 60,0.0029280671634549795
+04,tall 10 mm (1.6 : 1),race if u <= 160 and v <= 60,0.006550145966779348
+04,tall 10 mm (1.6 : 1),race if u <= 181 or v <= 60,0.000621171495759233
+04,tall 10 mm (1.6 : 1),race if u <= 181 and v <= 60,0.0065360396055527395
+04,tall 10 mm (1.6 : 1),race if v <= 100,0.0062820936527313645
+04,tall 10 mm (1.6 : 1),race if u <= 100 or v <= 100,0.005159981314123535
+04,tall 10 mm (1.6 : 1),race if u <= 100 and v <= 100,0.006741672255240435
+04,tall 10 mm (1.6 : 1),race if u <= 130 or v <= 100,0.003075290423233649
+04,tall 10 mm (1.6 : 1),race if u <= 130 and v <= 100,0.006389415503764091
+04,tall 10 mm (1.6 : 1),race if u <= 160 or v <= 100,0.0028895704837514705
+04,tall 10 mm (1.6 : 1),race if u <= 160 and v <= 100,0.006337501677010364
+04,tall 10 mm (1.6 : 1),race if u <= 181 or v <= 100,0.0006154087573854109
+04,tall 10 mm (1.6 : 1),race if u <= 181 and v <= 100,0.006290661374454068
+04,tall 10 mm (1.6 : 1),race if v <= 130,0.005305469815927112
+04,tall 10 mm (1.6 : 1),race if u <= 100 or v <= 130,0.00426450248909492
+04,tall 10 mm (1.6 : 1),race if u <= 100 and v <= 130,0.006660527243464798
+04,tall 10 mm (1.6 : 1),race if u <= 130 or v <= 130,0.0026538288674735227
+04,tall 10 mm (1.6 : 1),race if u <= 130 and v <= 130,0.005834253222719964
+04,tall 10 mm (1.6 : 1),race if u <= 160 or v <= 130,0.002536817086837693
+04,tall 10 mm (1.6 : 1),race if u <= 160 and v <= 130,0.005713631237119888
+04,tall 10 mm (1.6 : 1),race if u <= 181 or v <= 130,0.0006197356719438239
+04,tall 10 mm (1.6 : 1),race if u <= 181 and v <= 130,0.005309710623091402
+04,tall 10 mm (1.6 : 1),race if v <= 170,0.0032950461500350844
+04,tall 10 mm (1.6 : 1),race if u <= 100 or v <= 170,0.0027578853591817346
+04,tall 10 mm (1.6 : 1),race if u <= 100 and v <= 170,0.006156720707485954
+04,tall 10 mm (1.6 : 1),race if u <= 130 or v <= 170,0.0019554861998212973
+04,tall 10 mm (1.6 : 1),race if u <= 130 and v <= 170,0.004522172224480163
+04,tall 10 mm (1.6 : 1),race if u <= 160 or v <= 170,0.0019144749009880513
+04,tall 10 mm (1.6 : 1),race if u <= 160 and v <= 170,0.004325549757077503
+04,tall 10 mm (1.6 : 1),race if u <= 181 or v <= 170,0.0007324568825549554
+04,tall 10 mm (1.6 : 1),race if u <= 181 and v <= 170,0.003186565746588244
+05,round 9 mm,one-player always,0.00564373655967055
+05,round 9 mm,race always,0.00032219061758182355
+05,round 9 mm,race if u <= 60,0.0055256415628544345
+05,round 9 mm,race if u <= 100,0.005098752690644082
+05,round 9 mm,race if u <= 130,0.0049173111754333395
+05,round 9 mm,race if u <= 160,0.00487907834493293
+05,round 9 mm,race if u <= 181,8.783928730184353e-05
+05,round 9 mm,race if u <= 201,9.711150395958011e-05
+05,round 9 mm,race if u <= 221,0.00014364672130137487
+05,round 9 mm,race if u <= 241,0.00015571874662559016
+05,round 9 mm,race if u <= 261,0.0002737222887544029
+05,round 9 mm,race if v <= 60,0.0056294058298928164
+05,round 9 mm,race if u <= 100 or v <= 60,0.005088355076340043
+05,round 9 mm,race if u <= 100 and v <= 60,0.005639803444196854
+05,round 9 mm,race if u <= 130 or v <= 60,0.004916677856931084
+05,round 9 mm,race if u <= 130 and v <= 60,0.005630039148395074
+05,round 9 mm,race if u <= 160 or v <= 60,0.00487911610563131
+05,round 9 mm,race if u <= 160 and v <= 60,0.005629368069194434
+05,round 9 mm,race if u <= 181 or v <= 60,8.805003629882732e-05
+05,round 9 mm,race if u <= 181 and v <= 60,0.005629195080895833
+05,round 9 mm,race if v <= 100,0.005612248274033488
+05,round 9 mm,race if u <= 100 or v <= 100,0.0050782417183747545
+05,round 9 mm,race if u <= 100 and v <= 100,0.005632759246302816
+05,round 9 mm,race if u <= 130 or v <= 100,0.004912855863679535
+05,round 9 mm,race if u <= 130 and v <= 100,0.0056167035857872935
+05,round 9 mm,race if u <= 160 or v <= 100,0.004879591624627872
+05,round 9 mm,race if u <= 160 and v <= 100,0.005611734994338545
+05,round 9 mm,race if u <= 181 or v <= 100,9.606548284082686e-05
+05,round 9 mm,race if u <= 181 and v <= 100,0.0056040220784945045
+05,round 9 mm,race if v <= 130,0.005221815254379378
+05,round 9 mm,race if u <= 100 or v <= 130,0.004730841529016187
+05,round 9 mm,race if u <= 100 and v <= 130,0.005589726416007272
+05,round 9 mm,race if u <= 130 or v <= 130,0.004583955506492569
+05,round 9 mm,race if u <= 130 and v <= 130,0.005555170923320149
+05,round 9 mm,race if u <= 160 or v <= 130,0.004558745550321903
+05,round 9 mm,race if u <= 160 and v <= 130,0.005542148048990405
+05,round 9 mm,race if u <= 181 or v <= 130,0.00011712814808506612
+05,round 9 mm,race if u <= 181 and v <= 130,0.005192526393596155
+05,round 9 mm,race if v <= 170,0.0029441252418642852
+05,round 9 mm,race if u <= 100 or v <= 170,0.0027129047641924857
+05,round 9 mm,race if u <= 100 and v <= 170,0.005329973168315881
+05,round 9 mm,race if u <= 130 or v <= 170,0.0026495577590596505
+05,round 9 mm,race if u <= 130 and v <= 170,0.005211878658237975
+05,round 9 mm,race if u <= 160 or v <= 170,0.002639111690258159
+05,round 9 mm,race if u <= 160 and v <= 170,0.005184091896539054
+05,round 9 mm,race if u <= 181 or v <= 170,0.0001184855834628702
+05,round 9 mm,race if u <= 181 and v <= 170,0.0029134789457032585
+06,round 19 mm,one-player always,0.002305828741025512
+06,round 19 mm,race always,0.00010859658796475725
+06,round 19 mm,race if u <= 60,0.0011367376633347884
+06,round 19 mm,race if u <= 100,0.0004034664704946704
+06,round 19 mm,race if u <= 130,0.00024176952006015084
+06,round 19 mm,race if u <= 160,0.00015463630727076638
+06,round 19 mm,race if u <= 181,0.00011304656614314093
+06,round 19 mm,race if u <= 201,0.00011199313436448038
+06,round 19 mm,race if u <= 221,0.00011100199173495664
+06,round 19 mm,race if u <= 241,0.00011048286026997403
+06,round 19 mm,race if u <= 261,0.0001101057204001517
+06,round 19 mm,race if v <= 60,0.0019642066878363816
+06,round 19 mm,race if u <= 100 or v <= 60,0.0003725531195958158
+06,round 19 mm,race if u <= 100 and v <= 60,0.0019951200387352363
+06,round 19 mm,race if u <= 130 or v <= 60,0.0002273824046595185
+06,round 19 mm,race if u <= 130 and v <= 60,0.001978593803237014
+06,round 19 mm,race if u <= 160 or v <= 60,0.00014893841309798024
+06,round 19 mm,race if u <= 160 and v <= 60,0.001969904582009168
+06,round 19 mm,race if u <= 181 or v <= 60,0.00011298093445339904
+06,round 19 mm,race if u <= 181 and v <= 60,0.0019642723195261234
+06,round 19 mm,race if v <= 100,0.0015717136450160748
+06,round 19 mm,race if u <= 100 or v <= 100,0.00030343436413496035
+06,round 19 mm,race if u <= 100 and v <= 100,0.001671745751375785
+06,round 19 mm,race if u <= 130 or v <= 100,0.0001950220414780942
+06,round 19 mm,race if u <= 130 and v <= 100,0.0016184611235981314
+06,round 19 mm,race if u <= 160 or v <= 100,0.00013316711986831648
+06,round 19 mm,race if u <= 160 and v <= 100,0.0015931828324185248
+06,round 19 mm,race if u <= 181 or v <= 100,0.00011283595160485167
+06,round 19 mm,race if u <= 181 and v <= 100,0.001571924259554364
+06,round 19 mm,race if v <= 130,0.0013083211576603766
+06,round 19 mm,race if u <= 100 or v <= 130,0.000278249294943701
+06,round 19 mm,race if u <= 100 and v <= 130,0.0014335383332113464
+06,round 19 mm,race if u <= 130 or v <= 130,0.00018540956414477428
+06,round 19 mm,race if u <= 130 and v <= 130,0.0013646811135757532
+06,round 19 mm,race if u <= 160 or v <= 130,0.0001269937265229774
+06,round 19 mm,race if u <= 160 and v <= 130,0.0013359637384081657
+06,round 19 mm,race if u <= 181 or v <= 130,0.00011269827133625153
+06,round 19 mm,race if u <= 181 and v <= 130,0.001308669452467266
+06,round 19 mm,race if v <= 170,0.0007864498996776295
+06,round 19 mm,race if u <= 100 or v <= 170,0.00026064258515775916
+06,round 19 mm,race if u <= 100 and v <= 170,0.0009292737850145409
+06,round 19 mm,race if u <= 130 or v <= 170,0.0001888995651662957
+06,round 19 mm,race if u <= 130 and v <= 170,0.0008393198545714847
+06,round 19 mm,race if u <= 160 or v <= 170,0.00012566637443286424
+06,round 19 mm,race if u <= 160 and v <= 170,0.0008154198325155316
+06,round 19 mm,race if u <= 181 or v <= 170,0.00011246525321375834
+06,round 19 mm,race if u <= 181 and v <= 170,0.0007870312126070121
