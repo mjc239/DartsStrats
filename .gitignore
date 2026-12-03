@@ -135,3 +135,5 @@ data/real/*.csv
 .cache/
 results/heterogeneity/**/joint_state.npz
 results/twoplayer/pilot/checkpoints/
+results/twoplayer/pairs/checkpoints/
+results/twoplayer/*/run.log
