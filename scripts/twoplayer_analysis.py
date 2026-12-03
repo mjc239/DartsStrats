@@ -270,16 +270,33 @@ def full_grid_check(tid, u_stride=3, v_stride=10, vchunk=10):
             gain[u, v] = best - W[u, v]
             R_race[u, v] = best - pr
             R_one[u, v] = best - po
-    np.savez_compressed(os.path.join(OUT, f"full_grid_{tid}.npz"), gain=gain, R_race=R_race, R_one=R_one)
+    from darts.race import visit_kernel
+    occ1, occ2 = occupancy(visit_kernel(P, CP, S, m, G))
+    occ = occ1 + occ2
+    np.savez_compressed(os.path.join(OUT, f"full_grid_{tid}.npz"), gain=gain, R_race=R_race, R_one=R_one, occ=occ)
     lo = np.zeros(G + 1, bool)
     lo[2:min(U_LOW, G) + 1] = True
+
+    def per_leg(R, rows):
+        """Expected loss in a leg from 501 v 501 if this advice is taken in every
+        turn there: the occupancy-weighted mean over the sampled states, times the
+        turns a leg spends in the region."""
+        Rs, O = R[rows], occ[rows]
+        ok = np.isfinite(Rs)
+        return float((Rs[ok] * O[ok]).sum() / O[ok].sum() * O.sum())
+
     row = dict(id=tid, seconds=round(time.perf_counter() - t0), states=int(np.isfinite(gain).sum()),
-               gain_mean=float(np.nanmean(gain)), gain_max=float(np.nanmax(gain)))
+               turns_per_leg=float(occ.sum()), gain_mean=float(np.nanmean(gain)), gain_max=float(np.nanmax(gain)),
+               gain_per_leg=per_leg(gain, lo) + per_leg(gain, ~lo))
     for name, R in (("race", R_race), ("one", R_one)):
         row[f"{name}_regret_mean"] = float(np.nanmean(R[lo]))
+        row[f"{name}_regret_p99"] = float(np.nanpercentile(R[lo], 99))
         row[f"{name}_regret_max"] = float(np.nanmax(R[lo]))
         row[f"{name}_regret_high_mean"] = float(np.nanmean(R[~lo]))
         row[f"{name}_regret_high_max"] = float(np.nanmax(R[~lo]))
+        row[f"{name}_per_leg_finish"] = per_leg(R, lo)
+        row[f"{name}_per_leg_scoring"] = per_leg(R, ~lo)
+        row[f"{name}_per_leg"] = row[f"{name}_per_leg_finish"] + row[f"{name}_per_leg_scoring"]
     return row
 
 
