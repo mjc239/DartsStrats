@@ -287,3 +287,25 @@ Resume command:
   are fixed for them: **0.3** (the best so far) and **0.5** (the principled
   "I am behind" cut, 8.2e-4 worst so far). The eight held-out player cases
   decide between them; neither threshold is re-tuned on them.
+* **3 Dec, Phase 4 done: all six pairs solved and checked** (`checks.csv`;
+  solves 29-59 min each, about 1 h 55 for the run with four jobs). The race is
+  close at 501 v 501 throughout: A first wins 0.9994 / 0.8949 / 0.7140 / 0.8845
+  / 0.8270 / 0.9848 against race 0.9995 / 0.8951 / 0.7141 / 0.8861 / 0.8281 /
+  0.9848 (pairs 01-06). Ignoring the opponent costs 0.0006-0.006 a leg; race
+  plus lookahead everywhere at most 0.00028 for any unequal-player case.
+
+  *Held-out test of the two fixed rules* (pairs 01, 03, 05 and 06, both players,
+  eight cases): **a tie.** "u <= 181 or race W < 0.3" and "... < 0.5" give the
+  same loss on every held-out case to 0.01e-4 (mean 0.55e-4, worst 1.43e-4),
+  against 0.76e-4 mean for "u <= 181" (its underdogs: 1.01e-4, 1.20e-4 and
+  0.57e-4 against 0.06e-4, 0.67e-4 and 0.37e-4) and 6.9e-4 for ignoring the
+  opponent. Over all 24 cases the two cut-offs differ materially on one case,
+  the tall 10 mm equal-player leg (6.5e-4 v 8.2e-4), which is in the set 0.3
+  was picked on.
+
+  **Decision: the rule is "race plus lookahead at 181 or less, or whenever the
+  race puts me behind (W_race < 0.5); the one-player policy otherwise."** The
+  held-out cases cannot tell the cut-offs apart, so the untuned and explainable
+  one is kept; 0.3 would save 1.7e-4 a leg on one tuning-set throw. Over all 24
+  cases: equal players mean 2.1e-4 a leg (worst 8.2e-4), unequal players mean
+  0.9e-4 (worst 2.4e-4). **Next: Phase 5**, notebook 31.
