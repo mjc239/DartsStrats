@@ -186,3 +186,18 @@ Resume command:
   used as the value after the turn, rather than the race alone. The sampling
   above 181 was too coarse for a per-leg figure, so it is now every 10th score
   (opponent scores counted down from 501) and the checks are being rerun.
+* **3 Dec, denser sample.** Throw 01 changes most: the old sample (every 40th
+  score above 181) missed every score a 6 mm player's legs actually pass
+  through (501, 401, 361, 301, 261, ...); the new one covers 89% of the
+  scoring-phase occupancy. Race plus lookahead now loses 0.0011 a leg, almost
+  all of it in the scoring phase, where it is **worse than ignoring the
+  opponent**: at 361 v 401 the one-player policy is exactly optimal and race
+  plus lookahead gives up 0.0023 a turn (confirmed on the candidate points by
+  the separate code path). The cause is uneven race error across the scores a
+  turn can end on: with the opponent on 401 the race underrates leaving 221 by
+  0.0066 and 261 by 0.0055, against under 0.001 at 201, 281 and 301, which
+  steers the plan away from good leaves. **A hybrid** (race plus lookahead at
+  181 or less, the one-player policy above) beats both on every throw so far:
+  01 0.00065 a leg, 04 0.00063, 05 0.00009. Phase 2 now also searches the
+  switching rule (for example on the opponent's score too) over the stored
+  regret tables.
