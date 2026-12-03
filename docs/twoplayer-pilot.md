@@ -309,3 +309,12 @@ Resume command:
   one is kept; 0.3 would save 1.7e-4 a leg on one tuning-set throw. Over all 24
   cases: equal players mean 2.1e-4 a leg (worst 8.2e-4), unequal players mean
   0.9e-4 (worst 2.4e-4). **Next: Phase 5**, notebook 31.
+* **3 Dec, Phase 5 done: the pilot is closed.** Notebook 31
+  (`notebooks/experiments/31-the-two-player-pilot.ipynb`) writes it up from the
+  committed tables; the experiments README (section 8, run times), the main
+  README and the roadmap (§3.1, §3.3) are updated. A rerun of
+  `twoplayer_compress.py --jobs 3 --v-stride 6` reproduces `compress.csv` and
+  `compress_spectrum.csv` exactly (10 min). **Outcome:** no two-player
+  surrogate; advice from the race plus one turn of lookahead with the switching
+  rule above. Open: a two-turn lookahead for the tightest throws, and a
+  two-player mode in the Aim Advisor.

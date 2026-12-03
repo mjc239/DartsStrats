@@ -224,11 +224,11 @@ These are not in the notebook times. Their outputs are committed under
 | `solve_single_player.py --nu 2.25 3 5` | 15 m | `manifest_student_t.csv`, `student_t/{band}_nu{nu}_{obj}.npz` |
 | `twoplayer_pilot.py --jobs 4` | 1 h 38 | `twoplayer/pilot/throw_{id}.npz`, `summary.csv` (twelve full solves, 12-50 m each, four at a time) |
 | `twoplayer_analysis.py --full-grid` | 1 h 23 | `twoplayer/pilot/full_grid_{id}.npz`, `full_grid_check.csv` (about 7 m a throw) |
-| `twoplayer_compress.py` | COMPRESS_TIME | `twoplayer/pilot/compress.csv`, `compress_spectrum.csv` |
+| `twoplayer_compress.py --jobs 3 --v-stride 6` | 10 m | `twoplayer/pilot/compress.csv`, `compress_spectrum.csv` |
 | `twoplayer_rules.py`, `twoplayer_rules_all.py` | 15 s | `twoplayer/pilot/rules.csv`, `twoplayer/rules_all.csv` |
 | `twoplayer_pairs.py --jobs 4` | 1 h 52 | `twoplayer/pairs/pair_{id}.npz`, `check_{id}.npz`, `checks.csv` (six pairs, 29-59 m a solve and 12-13 m a check) |
 
-**Total ≈ 17 h 31**, so a full rebuild from nothing is about **26 hours**.
+**Total ≈ 22 h 34**, so a full rebuild from nothing is about **31 hours**.
 
 Run the design scripts in the order listed above: the two-stage study needs the
 lookup table and the robust design, and the simulation study needs the per-band
