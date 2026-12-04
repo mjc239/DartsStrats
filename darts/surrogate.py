@@ -122,10 +122,25 @@ def tables_from_vector(v, mask, shapes):
 class ValueSurrogate:
     """theta -> value tables, by principal components and a Gaussian process per component."""
 
-    def __init__(self, n_components=40, restarts=2, seed=0):
+    def __init__(self, n_components=40, restarts=2, seed=0, truncation="in-sample", folds=5):
+        """
+        truncation: how to estimate the per-entry variance the kept components
+        cannot represent. "in-sample" (the default, notebook 28) uses the design's
+        own residuals, which is optimistic, by more the fewer the throws: about
+        right for a large space-filling design, too narrow for a small one or one
+        chosen by active learning. "cv" uses out-of-fold residuals (components
+        learned on the other folds), which gets 2-sd coverage right in every design
+        notebook 30 tried; it over-covers at 1 sd because the errors are peaked and
+        heavy-tailed, not because of the smaller folds. "loo" is the same with one
+        fold per throw, at one SVD per throw, and is no different from 5 folds.
+        """
+        if truncation not in ("in-sample", "cv", "loo"):
+            raise ValueError("truncation must be 'in-sample', 'cv' or 'loo'")
         self.k = n_components
         self.restarts = restarts
         self.seed = seed
+        self.truncation = truncation
+        self.folds = folds
 
     def fit(self, U, Y):
         """U: (n, 4) design inputs; Y: (n, p) value vectors from value_vector."""
@@ -139,7 +154,10 @@ class ValueSurrogate:
         self.explained_ = sv[:k] ** 2 / (sv ** 2).sum()
         Z = Uc[:, :k] * sv[:k]                          # (n, k) scores
         # what the kept components cannot represent, per entry: part of every prediction's error
-        self.truncation_var_ = ((Y - self.mean_ - Z @ self.components_) ** 2).mean(axis=0)
+        if self.truncation == "in-sample":
+            self.truncation_var_ = ((Y - self.mean_ - Z @ self.components_) ** 2).mean(axis=0)
+        else:
+            self.truncation_var_ = self._cv_truncation(Y, k, len(Y) if self.truncation == "loo" else self.folds)
         self.gps_ = []
         for j in range(k):
             kern = (ConstantKernel(1.0, (1e-6, 1e6))
@@ -150,6 +168,21 @@ class ValueSurrogate:
             gp.fit(X, Z[:, j])
             self.gps_.append(gp)
         return self
+
+    def _cv_truncation(self, Y, k, folds=None):
+        """Per-entry mean squared residual of each throw projected on components learned without it."""
+        folds = self.folds if folds is None else folds
+        rng = np.random.default_rng(self.seed)
+        fold = rng.permutation(len(Y)) % folds
+        acc = np.zeros(Y.shape[1])
+        for f in range(folds):
+            tr, te = fold != f, fold == f
+            mu = Y[tr].mean(axis=0)
+            _, _, W = np.linalg.svd(Y[tr] - mu, full_matrices=False)
+            W = W[:k]
+            R = Y[te] - mu
+            acc += ((R - (R @ W.T) @ W) ** 2).sum(axis=0)
+        return acc / len(Y)
 
     def predict(self, U, return_std=False):
         """Predicted value vectors (n, p), and optionally their standard deviations."""

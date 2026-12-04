@@ -75,6 +75,9 @@ so is most of what followed from it.
   of 3 and 1.0 in a best of 13 sets.
 * **§3.2 two-player, three darts** — notebook 04. Ignoring the opponent costs at
   most ~1.4 points of win probability, and only below 120.
+* **§3.3 two-player surrogate** — notebook 31. Not needed: the race between two
+  one-player solves, plus a turn of lookahead, recovers 92-94% of what ignoring the
+  opponent costs, and the correction does not compress.
 * **§4.1 ability-tailored checkout charts** — notebook 05.
 * **§4.2 practice-value calculator** — notebook 08. A millimetre is worth
   **0.43–0.58 visits per leg**, flat across ability; trebles are the better
@@ -477,6 +480,32 @@ against a better player?" — the classic intuition is that an underdog should t
 more risk, and this model can say exactly where and how much.
 
 * **Feasibility:** high (it is a parameter change). **Applicability:** high.
+* **Done for three darts** in `AsymmetricThreeDartLeg` (`darts/mdp_2player.py`),
+  used for notebook 31's six pairs. An underdog must react to the opponent while
+  still scoring: advising them with the one-player policy above 181 cost
+  0.0056 a leg in one pair.
+
+### 3.3 A surrogate for the two-player game — **done: not needed** (notebook 31)
+
+A full three-dart two-player solve takes 12-50 minutes a throw, so the two-player
+game looked like the place a surrogate like notebook 28's would pay most. A first
+look on the stored σ = 15 mm solve found the race between two one-player solves,
+`W_race(u, v) = Σ_n P(N_A(u) = n) P(N_B(v) ≥ n)` (`darts/race.py`), within 0.001
+on average. The pilot (`docs/twoplayer-pilot.md`, notebook 31) tested that on
+twelve equal-player throws and six unequal pairs:
+
+* **Values:** the race gets 501 v 501 right to 0.0005 for eleven of twelve
+  equal throws, 0.0026 at worst.
+* **Decisions:** ignoring the opponent costs 0.0026 a leg on average. Race plus a
+  one-turn lookahead at 181 or less, or whenever the race puts the player behind,
+  and the one-player policy otherwise, recovers 92-94% of that.
+* **The correction does not compress:** W - W_race needs many components, and
+  rebuilding it from the other throws is no better than the race alone. No
+  correction surrogate was built.
+
+**Open:** a two-turn lookahead for the tightest and tallest throws (the
+0.0007-0.0008 a leg they still lose); a two-player mode in the Aim Advisor, which
+now needs only the one-player surrogate for both players and a turn of lookahead.
 
 ### 3.2 The opponent, under the richer throw model
 
@@ -603,6 +632,8 @@ forgiving of the way real throws are actually shaped.
 ---
 
 ## Suggested order
+
+**Next up (December 2026):** the two-player surrogate pilot, §3.3.
 
 1. **Give the solver a state for the previous dart** (§1.2) — the largest of the
    three measured failures, and the only one the current state space cannot

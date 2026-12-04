@@ -137,3 +137,80 @@ def test_certain_checkout_wins_immediately():
         leg = cls(P, CP, scores, 2).solve()
         assert leg.W[2, 2] == pytest.approx(1.0)
         assert leg.policy[2, 2] == 1
+
+
+# --------------------------------------------------------------------------
+# Players who throw differently
+# --------------------------------------------------------------------------
+
+from darts.mdp_2player import AsymmetricThreeDartLeg  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def second_model(toy_model):
+    """Another throw on the same board scores (and a different number of aiming points)."""
+    _, _, scores = toy_model
+    rng = np.random.default_rng(7)
+    P = rng.random((7, len(scores))) ** 3 + 1e-2
+    P /= P.sum(axis=1, keepdims=True)
+    CP = P * ((scores % 2 == 0) & (scores > 0)) * rng.random((7, len(scores)))
+    return P, CP, scores
+
+
+def brute_three_dart_two(PA, CPA, PB, CPB, S, G, iters=100000, tol=1e-14):
+    """WA[a, b] and WB[b, a] by value iteration straight from the rules."""
+    W = {"A": np.zeros((G + 1, G + 1)), "B": np.zeros((G + 1, G + 1))}
+    model = {"A": (PA, CPA), "B": (PB, CPB)}
+    other = {"A": "B", "B": "A"}
+    for _ in range(iters):
+        old = {k: w.copy() for k, w in W.items()}
+        for me in ("A", "B"):
+            P, CP = model[me]
+            Wo = W[other[me]]
+            for u in range(2, G + 1):
+                for v in range(2, G + 1):
+                    V = {}
+                    for dart in (3, 2, 1):
+                        for w in range(2, u + 1):
+                            q = np.zeros(P.shape[0])
+                            for j, sj in enumerate(S):
+                                if sj <= w - 2:
+                                    nw = w - sj
+                                    q += P[:, j] * (1.0 - Wo[v, nw] if dart == 3 else V[(dart + 1, nw)])
+                                elif sj == w:
+                                    q += CP[:, j] + (P[:, j] - CP[:, j]) * (1.0 - Wo[v, u])
+                                else:
+                                    q += P[:, j] * (1.0 - Wo[v, u])
+                            V[(dart, w)] = q.max()
+                    W[me][u, v] = V[(1, u)]
+        if max(np.abs(W[k] - old[k]).max() for k in W) < tol:
+            break
+    return W["A"], W["B"]
+
+
+def test_asymmetric_leg_matches_brute_force(toy_model, second_model):
+    G = 10
+    (PA, CPA, S), (PB, CPB, _) = toy_model, second_model
+    WA, WB = brute_three_dart_two(PA, CPA, PB, CPB, S, G)
+    leg = AsymmetricThreeDartLeg(PA, CPA, PB, CPB, S, G).solve()
+    np.testing.assert_allclose(leg.WA[2:, 2:], WA[2:, 2:], atol=1e-7)
+    np.testing.assert_allclose(leg.WB[2:, 2:], WB[2:, 2:], atol=1e-7)
+
+
+def test_asymmetric_leg_with_one_throw_is_the_symmetric_leg(toy_model):
+    P, CP, S = toy_model
+    G = 24
+    sym = ThreeDartLeg(P, CP, S, G).solve()
+    leg = AsymmetricThreeDartLeg(P, CP, P, CP, S, G).solve()
+    np.testing.assert_allclose(leg.WA, sym.W, atol=1e-12)
+    np.testing.assert_allclose(leg.WB, sym.W, atol=1e-12)
+    np.testing.assert_array_equal(leg.A.policy[2:, 2:], sym.policy[2:, 2:])
+
+
+def test_swapping_the_players_swaps_the_tables(toy_model, second_model):
+    G = 24
+    (PA, CPA, S), (PB, CPB, _) = toy_model, second_model
+    ab = AsymmetricThreeDartLeg(PA, CPA, PB, CPB, S, G).solve()
+    ba = AsymmetricThreeDartLeg(PB, CPB, PA, CPA, S, G).solve()
+    np.testing.assert_allclose(ab.WA, ba.WB, atol=1e-12)
+    np.testing.assert_allclose(ab.WB, ba.WA, atol=1e-12)

@@ -1,0 +1,17 @@
+{
+ "start": 64,
+ "step": 32,
+ "end": 256,
+ "candidates": 1024,
+ "reference": 512,
+ "candidate_seed": 21,
+ "reference_seed": 22,
+ "components": 40,
+ "restarts": 2,
+ "strategies": [
+  "max-var",
+  "imse"
+ ],
+ "stored": "the throws each active rule added after the first 64",
+ "seconds": 1441
+}

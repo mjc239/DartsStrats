@@ -241,50 +241,52 @@ class ThreeDartLeg(_LegBase):
 
             diagonals = tqdm(diagonals, desc="3-dart leg")
 
+        self._opp = self.W
         for n_done, (us, vs) in enumerate(diagonals, 1):
-            co = self.co[us].T
-            bust = self.bust[us].T
-            # Dart 3 hands over to the opponent; darts 1 and 2 stay in the turn.
-            A3 = self.PT.T @ self._handover(us, vs, 1.0 - self.W) + co
-            A2 = self.PT.T @ self._handover(us, vs, self.Y3) + co
-            A1 = self.PT.T @ self._handover(us, vs, self.Y2) + co
-            low = np.nonzero(us < self.s_indep)[0]
-            high = np.nonzero(us >= self.s_indep)[0]
-
-            n_pair = len(us)
-            y3 = np.zeros(n_pair)
-            y2 = np.zeros(n_pair)
-            q1 = np.zeros((self.n_points, n_pair))
-
-            def sweep(x):
-                # value of my turn ending back on the score it started from
-                e = 1.0 - x[::-1]
-                if len(high):
-                    h = high
-                    y3[h] = (A3[:, h] + (bust[:, h] + self.P0[:, None]) * e[h]).max(0)
-                    y2[h] = (
-                        A2[:, h] + self.P0[:, None] * y3[h] + bust[:, h] * e[h]
-                    ).max(0)
-                    q1[:, h] = (
-                        A1[:, h] + self.P0[:, None] * y2[h] + bust[:, h] * e[h]
-                    )
-                for k in low:
-                    y3[k], y2[k], q1[:, k] = self._low_turn(us[k], vs[k], e[k])
-                return q1.max(axis=0)
-
-            x = self._fixed_point(sweep, n_pair, tol, max_iter)
+            d = self._diag_prepare(us, vs, self.W)
+            # value of my turn ending back on the score it started from
+            sweep = lambda x, d=d, us=us, vs=vs: self._diag_sweep(d, us, vs, 1.0 - x[::-1])
+            x = self._fixed_point(sweep, len(us), tol, max_iter)
             x = sweep(x)
-
-            self.W[us, vs] = x
-            self.policy[us, vs] = q1.argmax(axis=0)
-            self.Y3[vs, us] = y3
-            self.Y2[vs, us] = y2
+            self._diag_store(d, us, vs, x)
 
             if checkpoint_path is not None and n_done % checkpoint_every == 0:
                 save(int(us[0] + vs[0]))
 
         save(2 * G)
         return self
+
+    def _diag_prepare(self, us, vs, opp_W):
+        """The parts of a diagonal's backup that do not depend on its own fixed
+        point. opp_W is the opponent's table, indexed [their score, my score]."""
+        co = self.co[us].T
+        d = dict(co=co, bust=self.bust[us].T,
+                 # Dart 3 hands over to the opponent; darts 1 and 2 stay in the turn.
+                 A3=self.PT.T @ self._handover(us, vs, 1.0 - opp_W) + co,
+                 A2=self.PT.T @ self._handover(us, vs, self.Y3) + co,
+                 A1=self.PT.T @ self._handover(us, vs, self.Y2) + co,
+                 low=np.nonzero(us < self.s_indep)[0], high=np.nonzero(us >= self.s_indep)[0],
+                 y3=np.zeros(len(us)), y2=np.zeros(len(us)), q1=np.zeros((self.n_points, len(us))))
+        return d
+
+    def _diag_sweep(self, d, us, vs, e):
+        """One backup of every pair on the diagonal, given e[k]: the value to pair
+        k of its turn ending on the score it started from. Returns the values."""
+        A3, A2, A1, bust = d["A3"], d["A2"], d["A1"], d["bust"]
+        y3, y2, q1, h = d["y3"], d["y2"], d["q1"], d["high"]
+        if len(h):
+            y3[h] = (A3[:, h] + (bust[:, h] + self.P0[:, None]) * e[h]).max(0)
+            y2[h] = (A2[:, h] + self.P0[:, None] * y3[h] + bust[:, h] * e[h]).max(0)
+            q1[:, h] = A1[:, h] + self.P0[:, None] * y2[h] + bust[:, h] * e[h]
+        for k in d["low"]:
+            y3[k], y2[k], q1[:, k] = self._low_turn(us[k], vs[k], e[k])
+        return q1.max(axis=0)
+
+    def _diag_store(self, d, us, vs, x):
+        self.W[us, vs] = x
+        self.policy[us, vs] = d["q1"].argmax(axis=0)
+        self.Y3[vs, us] = d["y3"]
+        self.Y2[vs, us] = d["y2"]
 
     def _low_turn(self, u, v, e):
         """
@@ -313,10 +315,10 @@ class ThreeDartLeg(_LegBase):
             Gm = np.zeros((self.n_scores, len(need)))
             for m, w in enumerate(need):
                 kk = self.k_valid[w]
-                Gm[1:kk, m] = 1.0 - self.W[v, w - S[1:kk]]
+                Gm[1:kk, m] = 1.0 - self._opp[v, w - S[1:kk]]
             Q = PT.T @ Gm + self.co[need].T + self.bust[need].T * e
             # A dart scoring zero also ends the turn, on w rather than on u.
-            zero_val = np.where(np.array(need) == u, e, 1.0 - self.W[v, need])
+            zero_val = np.where(np.array(need) == u, e, 1.0 - self._opp[v, need])
             v3[np.array(need) - lo3] = (Q + self.P0[:, None] * zero_val).max(axis=0)
 
         # ---- dart 2 --------------------------------------------------------
@@ -343,6 +345,89 @@ class ThreeDartLeg(_LegBase):
         g[1:kk] = v2[u - S[1:kk] - lo2]
         q1 = PT.T @ g + self.co[u] + self.bust[u] * e + self.P0 * v2[u - lo2]
         return v3[u - lo3], v2[u - lo2], q1
+
+
+class AsymmetricThreeDartLeg:
+    """
+    A three-dart leg between two players who throw differently.
+
+    Player A has outcome probabilities (PA, CPA) and player B (PB, CPB), on the
+    same board scores S (the aiming points may differ). After :meth:`solve`:
+
+        WA[a, b]: P(A wins) with A to throw on a, B on b.
+        WB[b, a]: P(B wins) with B to throw on b, A on a.
+
+    A leg in which A throws first from 501 v 501 is won by A with WA[501, 501].
+    Each player's own ``ThreeDartLeg`` is available as ``.A`` and ``.B`` (their
+    ``W``, ``policy``, ``Y3`` and ``Y2`` are the player's tables).
+
+    The ordering by total score is the same as for one throw; on each diagonal
+    the wasted-turn coupling now links A's pair (a, b) with B's pair (b, a), so
+    the diagonal's fixed point is over both players' values together.
+    """
+
+    def __init__(self, PA, CPA, PB, CPB, allowed_scores, game_start):
+        self.A = ThreeDartLeg(PA, CPA, allowed_scores, game_start)
+        self.B = ThreeDartLeg(PB, CPB, allowed_scores, game_start)
+        if not np.array_equal(self.A.scores, self.B.scores):
+            raise ValueError("both players need the same board scores")
+        self.game_start = int(game_start)
+
+    def solve(self, tol=1e-13, max_iter=500, progress=False,
+              checkpoint_path=None, checkpoint_every=25, resume=False):
+        """Solve the leg; checkpoints and resumes as ``ThreeDartLeg.solve`` does."""
+        G = self.game_start
+        A, B = self.A, self.B
+        for leg in (A, B):
+            leg.W = np.zeros((G + 1, G + 1))
+            leg.policy = np.full((G + 1, G + 1), -1, dtype=np.int32)
+            leg.Y3 = np.full((G + 1, G + 1), np.nan)
+            leg.Y2 = np.full((G + 1, G + 1), np.nan)
+        done_upto = 0
+        names = ("W", "policy", "Y3", "Y2")
+        if resume and checkpoint_path is not None and os.path.exists(checkpoint_path):
+            ck = np.load(checkpoint_path)
+            for tag, leg in (("A", A), ("B", B)):
+                for k in names:
+                    setattr(leg, k, ck[f"{k}_{tag}"])
+            done_upto = int(ck["done_upto"])
+            print(f"resumed from {checkpoint_path}: totals up to {done_upto} done")
+
+        def save(done):
+            if checkpoint_path is None:
+                return
+            tmp = checkpoint_path + ".tmp.npz"
+            np.savez_compressed(tmp, done_upto=done, game_start=G,
+                                **{f"{k}_{tag}": getattr(leg, k) for tag, leg in (("A", A), ("B", B))
+                                   for k in names})
+            os.replace(tmp, checkpoint_path)
+
+        A._opp, B._opp = B.W, A.W            # each reads the other's table at a handover
+        diagonals = [d for d in A._diagonals() if d[0][0] + d[1][0] > done_upto]
+        if progress:
+            from tqdm import tqdm
+
+            diagonals = tqdm(diagonals, desc="3-dart leg, two throws")
+        for n_done, (us, vs) in enumerate(diagonals, 1):
+            # A's pairs are (A on us[k], B on vs[k]); B's are (B on us[k], A on vs[k]).
+            dA, dB = A._diag_prepare(us, vs, B.W), B._diag_prepare(us, vs, A.W)
+            n = len(us)
+
+            def sweep(x, dA=dA, dB=dB, us=us, vs=vs, n=n):
+                # A's wasted turn at (a, b) hands B the pair (b, a): the mirror index.
+                ya = A._diag_sweep(dA, us, vs, 1.0 - x[n:][::-1])
+                yb = B._diag_sweep(dB, us, vs, 1.0 - x[:n][::-1])
+                return np.concatenate([ya, yb])
+
+            x = _LegBase._fixed_point(sweep, 2 * n, tol, max_iter)
+            x = sweep(x)
+            A._diag_store(dA, us, vs, x[:n])
+            B._diag_store(dB, us, vs, x[n:])
+            if checkpoint_path is not None and n_done % checkpoint_every == 0:
+                save(int(us[0] + vs[0]))
+        save(2 * G)
+        self.WA, self.WB = A.W, B.W
+        return self
 
 
 def candidate_points(probs, checkout_probs, allowed_scores, sigmas_models=(),
