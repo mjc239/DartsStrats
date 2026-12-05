@@ -121,10 +121,16 @@ def _correlate_fft(mask_stack, kernel, pad=False):
     # of them to land on its own index. ifftshift would fold the negative
     # offsets into the middle of the padded array rather than its end, so roll
     # the kernel into place after padding instead of before.
+    #
+    # A kernel the size of the padded array (2n, centred on pixel n) is taken
+    # as it is: it reaches every offset that can join two points of the board.
     m = 2 * n
-    c = n // 2
-    padded = np.zeros((m, m), dtype=np.float64)
-    padded[:n, :n] = kernel
+    if kernel.shape[0] == m:
+        padded, c = kernel, n
+    else:
+        c = n // 2
+        padded = np.zeros((m, m), dtype=np.float64)
+        padded[:n, :n] = kernel
     kernel_ft = np.fft.fft2(np.roll(padded, (-c, -c), axis=(0, 1)))
     out = np.empty_like(mask_stack, dtype=np.float64)
     for k in range(mask_stack.shape[0]):
@@ -133,7 +139,7 @@ def _correlate_fft(mask_stack, kernel, pad=False):
     return out
 
 
-def transition_maps(board, checkouts, Sigma, nu=None):
+def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
     """
     Score and checkout probability maps for every pixel of the board as an
     aiming point.
@@ -145,6 +151,12 @@ def transition_maps(board, checkouts, Sigma, nu=None):
             Gaussian, or the scale of the Student-t.
         nu (float): degrees of freedom of a Student-t throw. ``None`` (the
             default) means a Gaussian, and takes exactly the path it always did.
+        pad (bool): make the correlation linear, so that a dart landing off the
+            array is a miss rather than wrapping round to the far side. ``None``
+            (the default) pads for a Student-t only. A Gaussian needs it once the
+            throw is wide: at a novice's 65mm, a dart aimed at the top of the
+            board leaves the top of a 451mm array a fair fraction of the time,
+            and the circular transform would score it on the bottom half.
 
     Returns:
         tuple:
@@ -155,9 +167,14 @@ def transition_maps(board, checkouts, Sigma, nu=None):
             - allowed_scores (np.ndarray): (n_scores,) sorted board scores.
     """
     allowed_scores = np.unique(board).astype(np.int32)
-    pad = nu is not None
-    if pad:
+    if pad is None:
+        pad = nu is not None
+    if nu is not None:
         kernel = student_t_kernel(board.shape[0], Sigma, nu)
+    elif pad:
+        # Twice the board's width, so that a wide Gaussian is not cut off (and
+        # renormalised) at a board's width from the aim.
+        kernel = gaussian_kernel(2 * board.shape[0], Sigma)
     else:
         kernel = gaussian_kernel(board.shape[0], Sigma)
 
@@ -177,8 +194,8 @@ def transition_maps(board, checkouts, Sigma, nu=None):
         return prob_maps, checkout_maps, allowed_scores
 
     # The masks tile the array, so what the scores do not account for is the
-    # mass that left it -- a dart landing more than a board's width from where it
-    # was aimed. That is a miss, and scores zero. Booking it explicitly is the
+    # mass that left it -- a dart landing off the array altogether. That is a
+    # miss, and scores zero. Booking it explicitly is the
     # point of padding: renormalising instead, as the Gaussian path can afford
     # to, would spread a t's off-board mass back over the trebles.
     zero = int(np.searchsorted(allowed_scores, 0))
@@ -301,6 +318,8 @@ def transition_arrays(
     quadro=False,
     Sigma_mm=None,
     nu=None,
+    pad=None,
+    throw_away=False,
 ):
     """
     Build everything the MDP solvers need for a given player and board.
@@ -318,6 +337,15 @@ def transition_arrays(
             not spherically symmetric.
         nu (float): degrees of freedom of a Student-t throw. ``None`` is the
             Gaussian and reproduces every result in the project unchanged.
+        pad (bool): see :func:`transition_maps`; ``None`` pads a Student-t only.
+        throw_away (bool): add one more action, after the aiming points: throw
+            the dart well away from the board, which scores zero for certain.
+            No point on the grid does that, and for a weak player it can be the
+            best dart -- left on 8 with a visit that started on 128, a bad
+            attempt at D4 risks a bust, back to 128, while a certain miss keeps
+            the 8 for next visit. It is the last row of ``probs`` and
+            ``checkout_probs``, at index ``len(points)``, and has no entry in
+            ``points``.
 
     A Student-t's scale is not comparable to a Gaussian's sigma -- the same
     number is a much wider player -- so a t built straight from an ability band's
@@ -326,8 +354,9 @@ def transition_arrays(
 
     Returns:
         dict with keys ``probs``, ``checkout_probs`` ((n_points, n_scores)
-        arrays), ``allowed_scores``, ``points``, ``board``, ``checkouts``,
-        ``mm_per_pixel``.
+        arrays, plus one row with ``throw_away``), ``allowed_scores``,
+        ``points``, ``board``, ``checkouts``, ``mm_per_pixel``, and
+        ``throw_away`` (the index of that action, or ``None``).
     """
     board, checkouts = generate_dartboard(board_pixels, quadro=quadro)
     mm_per_pixel = 2 * DARTBOARD_CONSTANTS["DARTBOARD_RADIUS_MM"] / board_pixels
@@ -341,7 +370,7 @@ def transition_arrays(
     margin = margin_mm / mm_per_pixel
 
     prob_maps, checkout_maps, allowed_scores = transition_maps(
-        board, checkouts, Sigma, nu=nu
+        board, checkouts, Sigma, nu=nu, pad=pad
     )
     points = aim_points(board_pixels, margin, point_stride)
 
@@ -349,6 +378,12 @@ def transition_arrays(
     checkout_probs = np.ascontiguousarray(
         checkout_maps[:, points[:, 0], points[:, 1]].T
     )
+    miss = None
+    if throw_away:
+        miss = len(points)
+        row = (allowed_scores == 0).astype(np.float64)[None, :]
+        probs = np.vstack([probs, row])
+        checkout_probs = np.vstack([checkout_probs, np.zeros_like(row)])
 
     return {
         "probs": probs,
@@ -358,4 +393,5 @@ def transition_arrays(
         "board": board,
         "checkouts": checkouts,
         "mm_per_pixel": mm_per_pixel,
+        "throw_away": miss,
     }
