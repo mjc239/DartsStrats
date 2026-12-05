@@ -152,11 +152,12 @@ def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
         nu (float): degrees of freedom of a Student-t throw. ``None`` (the
             default) means a Gaussian, and takes exactly the path it always did.
         pad (bool): make the correlation linear, so that a dart landing off the
-            array is a miss rather than wrapping round to the far side. ``None``
-            (the default) pads for a Student-t only. A Gaussian needs it once the
-            throw is wide: at a novice's 65mm, a dart aimed at the top of the
-            board leaves the top of a 451mm array a fair fraction of the time,
-            and the circular transform would score it on the bottom half.
+            array is a miss rather than wrapping round to the far side. On by
+            default. ``False`` is the circular transform every Gaussian result
+            used before December 2026: identical below about 25mm, but at a
+            novice's 65mm a dart aimed at the top of the board leaves the top
+            of a 451mm array a fair fraction of the time, and the circular
+            transform scores it on the bottom half.
 
     Returns:
         tuple:
@@ -168,7 +169,7 @@ def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
     """
     allowed_scores = np.unique(board).astype(np.int32)
     if pad is None:
-        pad = nu is not None
+        pad = True
     if nu is not None:
         kernel = student_t_kernel(board.shape[0], Sigma, nu)
     elif pad:
@@ -207,7 +208,7 @@ def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
     return prob_maps, checkout_maps, allowed_scores
 
 
-def expected_score_map(board, Sigma, nu=None):
+def expected_score_map(board, Sigma, nu=None, pad=True):
     """
     ``E[score]`` for every pixel as an aiming point, in a single correlation.
 
@@ -216,15 +217,16 @@ def expected_score_map(board, Sigma, nu=None):
     rather than sixty, which is what makes the scale matching below cheap enough
     to run inside a root-find. Off-board pixels are already zero in ``board``,
     and under the padded correlation so is everything past its edge, so a wide
-    dart contributes nothing without any special handling.
+    dart contributes nothing without any special handling. ``pad=False`` is the
+    circular transform, as in :func:`transition_maps`.
     """
-    kernel = (
-        gaussian_kernel(board.shape[0], Sigma)
-        if nu is None
-        else student_t_kernel(board.shape[0], Sigma, nu)
-    )
+    n = board.shape[0]
+    if nu is not None:
+        kernel = student_t_kernel(n, Sigma, nu)
+    else:
+        kernel = gaussian_kernel(2 * n if pad else n, Sigma)
     stack = board.astype(np.float64)[None, :, :]
-    return _correlate_fft(stack, kernel, pad=nu is not None)[0]
+    return _correlate_fft(stack, kernel, pad=pad or nu is not None)[0]
 
 
 def scoring_average(sigma_mm, nu=None, board_pixels=BOARD_PIXELS, quadro=False,
@@ -336,8 +338,8 @@ def transition_arrays(
         Sigma_mm (np.ndarray): 2x2 matrix in mm^2, for players whose throw is
             not spherically symmetric.
         nu (float): degrees of freedom of a Student-t throw. ``None`` is the
-            Gaussian and reproduces every result in the project unchanged.
-        pad (bool): see :func:`transition_maps`; ``None`` pads a Student-t only.
+            Gaussian.
+        pad (bool): see :func:`transition_maps`; on by default.
         throw_away (bool): add one more action, after the aiming points: throw
             the dart well away from the board, which scores zero for certain.
             No point on the grid does that, and for a weak player it can be the

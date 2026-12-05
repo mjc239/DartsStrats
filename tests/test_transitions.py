@@ -30,10 +30,9 @@ def test_fft_matches_pointwise_gaussian():
     """
     The FFT maps must agree with evaluating the Gaussian at each aim point.
 
-    The two treat the sliver of probability mass that falls outside the board
-    array differently (the pointwise version redistributes it over all scores,
-    the FFT wraps it round to the zero-scoring far edge), so the board array
-    has to extend a good few sigma beyond the aiming region for them to agree.
+    Both book the mass that falls outside the board array as a miss (see
+    test_pointwise_and_padded_fft_agree_on_a_wide_throw for a throw wide
+    enough for that to matter).
     """
     board_pixels, sigma_mm = 128, 10.0
     tr = transition_arrays(board_pixels, sigma_mm, point_stride=8)
@@ -332,8 +331,8 @@ def test_a_matched_t_misses_the_board_at_about_the_observed_rate():
 
 def test_padding_leaves_a_narrow_gaussian_alone():
     """Padding only matters once darts leave the array: at 10mm it changes nothing."""
-    a = transition_arrays(128, 10.0, point_stride=6)
-    b = transition_arrays(128, 10.0, point_stride=6, pad=True)
+    a = transition_arrays(128, 10.0, point_stride=6, pad=False)
+    b = transition_arrays(128, 10.0, point_stride=6)
     assert np.abs(a["probs"] - b["probs"]).max() < 1e-12
     assert np.abs(a["checkout_probs"] - b["checkout_probs"]).max() < 1e-12
 
@@ -347,8 +346,8 @@ def test_a_wide_gaussian_off_the_array_is_a_miss_not_a_wrap():
     to one.
     """
     px = 128
-    a = transition_arrays(px, 65.0, point_stride=4)
-    b = transition_arrays(px, 65.0, point_stride=4, pad=True)
+    a = transition_arrays(px, 65.0, point_stride=4, pad=False)
+    b = transition_arrays(px, 65.0, point_stride=4)
     sc = list(a["allowed_scores"])
     top = int(np.argmin(a["points"][:, 0]))  # the highest aiming point, above the 20
     bottom = [sc.index(v) for v in (3, 17, 19)]
@@ -410,3 +409,27 @@ def test_a_weak_player_throws_one_away_to_avoid_a_bust():
     assert q[miss] > q[:miss].max()  # Q-values are negative visits
     strong, miss = solve(10.0)
     assert strong.policy(8, 3, 128) != miss
+
+
+def test_pointwise_and_padded_fft_agree_on_a_wide_throw():
+    """
+    At 40mm a dart aimed at the edge of the board often leaves the array. The
+    pointwise model and the padded FFT both call that a miss, so they agree
+    everywhere, edge included (before December 2026 one renormalised the
+    off-array mass back onto the board and the other wrapped it round).
+    """
+    px, sigma_mm = 128, 40.0
+    tr = transition_arrays(px, sigma_mm, point_stride=8)
+    board, checkouts = generate_dartboard(px)
+    mm_per_pixel = 2 * DARTBOARD_CONSTANTS["DARTBOARD_RADIUS_MM"] / px
+    Sigma = (sigma_mm / mm_per_pixel) ** 2 * np.eye(2)
+    centre = np.array([px // 2, px // 2])
+    scores = tr["allowed_scores"]
+    edge = int(np.argmax(np.abs(tr["points"] - centre).max(axis=1)))
+    for idx in (edge, 0, len(tr["points"]) // 2):
+        p, cp = compute_transition_probs_from_point_njit(
+            board, tr["points"][idx] - centre, Sigma, scores, checkouts
+        )
+        direct = np.array([p[np.int32(s)] for s in scores])
+        assert direct.sum() == pytest.approx(1.0, abs=1e-9)
+        assert tr["probs"][idx] == pytest.approx(direct, abs=1e-6)

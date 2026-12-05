@@ -93,7 +93,7 @@ def design(n, seed=0, gaussian_share=0.125):
 def solve_throw(u):
     """Exact transitions and solve for one throw on the shared aiming grid."""
     Sigma, nu = to_throw(u)
-    return solve_model(Sigma_mm=Sigma, nu=nu)
+    return solve_model(Sigma_mm=Sigma, nu=nu, throw_away=True)
 
 
 def value_mask(m):
