@@ -332,7 +332,7 @@ Resume command:
   player is 0.26 low); between unequal players the favourite is up to 0.16 high
   and the underdog up to 0.19 low. Averaged over the states a leg visits, the
   error is **0.05** (worst case 0.22, the 6 mm player), a fifth smaller than the
-  plain race's 0.06-0.07. 99% of visited states are within 0.3-1.2 points; the
+  plain race's 0.06-0.07. 99% of reachable states are within 0.3-1.2 points; the
   worst visited state is 2.0 points (tall 10 mm) against 3.5 for the plain race,
   and a leg spends at most 1.3% of its visits more than 1 point out (6 mm; most
   cases 0%). The race is compressed towards 50% mid-leg: it underrates whoever is
