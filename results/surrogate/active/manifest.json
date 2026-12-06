@@ -8,11 +8,11 @@
  "reference_seed": 12,
  "components": 40,
  "restarts": 2,
- "seconds": 1697,
- "stored": "the throws each active rule added after the first 64",
  "strategies": [
   "passive",
   "max-var",
   "imse"
- ]
+ ],
+ "stored": "the throws each active rule added after the first 64",
+ "seconds": 4559
 }
