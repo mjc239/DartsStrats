@@ -19,9 +19,10 @@ at each state. As a check, the same visit planned against the exact W must
 reproduce W up to what the full aiming grid adds over the candidate points
 (checked at every 30th of the thrower's scores, to save time).
 
-Writes results/twoplayer/display_check.csv and display_check_{case}.npz.
+Writes results/twoplayer/display_check.csv and display/display_check_{case}.npz.
 
     python scripts/twoplayer_display_check.py --jobs 4
+    python scripts/twoplayer_display_check.py --summarise    # the table again, from the saved tables
 """
 import argparse
 import os
@@ -115,6 +116,20 @@ def run(case):
             shown[u, v] = np.where(use_race, Q1.max(axis=0), Q1[a_one])
             if i % 10 == 0:
                 exact_plan[u, v] = first_dart_values(turn, u, 1.0 - W_opp.T[:, v]).max(axis=0)
+    safe = case["name"].replace(" ", "_")
+    np.savez_compressed(os.path.join(OUT, "display", f"display_check_{safe}.npz"), W=W, W_race=W_race,
+                        shown=shown, look=look, exact_plan=exact_plan, occ=occ)
+    row = summarise(case, W, W_race, shown, look, exact_plan, occ)
+    row["seconds"] = round(time.perf_counter() - t0)
+    print(f"[{case['name']}] shown wtd |err| {row['shown_weighted_abs']*100:.3f} pt, max reach "
+          f"{row['shown_max_reachable']*100:.2f} pt; race {row['race_weighted_abs']*100:.3f} / "
+          f"{row['race_max_reachable']*100:.2f}; check gain [{row['check_gain_min']:.1e}, "
+          f"{row['check_gain_max']:.1e}] ({row['seconds']}s)", flush=True)
+    return row
+
+
+def summarise(case, W, W_race, shown, look, exact_plan, occ):
+    """One row of display_check.csv from a case's tables (NaN off the sample)."""
     mask = np.isfinite(shown)
     mask[:2] = False
     mask[:, :2] = False
@@ -122,39 +137,30 @@ def run(case):
     reach = mask & (occ > 1e-6)
 
     def stats(X, tag):
-        D = X - W
+        D = np.where(mask, X - W, 0.0)      # unsampled states are NaN, and NaN * 0 is NaN
         a = np.abs(D)
-        return {f"{tag}_501": float(X[G, G]),
-                f"{tag}_err_501": float(D[G, G]),
-                f"{tag}_mean_abs": float(a[mask].mean()),
-                f"{tag}_weighted_abs": float((a * w).sum() / w.sum()),
-                f"{tag}_weighted_signed": float((D * w).sum() / w.sum()),
-                f"{tag}_p99_reachable": float(np.percentile(a[reach], 99)),
-                f"{tag}_max_reachable": float(a[reach].max()),
-                f"{tag}_max": float(a[mask].max()),
-                f"{tag}_share_over_1pt": float(w[a > 0.01].sum() / w.sum())}
+        out = {f"{tag}_501": float(X[G, G]),
+               f"{tag}_err_501": float(D[G, G]),
+               f"{tag}_mean_abs": float(a[mask].mean()),
+               f"{tag}_weighted_abs": float((a * w).sum() / w.sum()),
+               f"{tag}_weighted_signed": float((D * w).sum() / w.sum()),
+               f"{tag}_p99_reachable": float(np.percentile(a[reach], 99)),
+               f"{tag}_max_reachable": float(a[reach].max()),
+               f"{tag}_max": float(a[mask].max()),
+               f"{tag}_share_over_1pt": float(w[a > 0.01].sum() / w.sum())}
+        # Who is ahead, by the exact W: the signed error on the leader's states and the trailer's.
+        for side, sel in (("leading", W > 0.5), ("trailing", W <= 0.5)):
+            ws = np.where(mask & sel, occ, 0.0)
+            out[f"{tag}_signed_{side}"] = float((D * ws).sum() / ws.sum()) if ws.sum() > 0 else np.nan
+        return out
 
     row = dict(case=case["name"], kind=case["kind"], label=case["label"], W_501=float(W[G, G]),
                states=int(mask.sum()))
-    row.update(stats(W_race, "race"))
-    row.update(stats(shown, "shown"))
-    row.update(stats(look, "look"))
-    # Who is ahead: errors split by the exact W, the leader's states and the trailer's.
-    D = shown - W
-    for side, sel in (("leading", W > 0.5), ("trailing", W <= 0.5)):
-        ws = np.where(mask & sel, occ, 0.0)
-        row[f"shown_signed_{side}"] = float((D * ws).sum() / ws.sum()) if ws.sum() > 0 else np.nan
+    for X, tag in ((W_race, "race"), (shown, "shown"), (look, "look")):
+        row.update(stats(X, tag))
     g = exact_plan - W
     row["check_gain_max"] = float(np.nanmax(g))
     row["check_gain_min"] = float(np.nanmin(g))
-    row["seconds"] = round(time.perf_counter() - t0)
-    safe = case["name"].replace(" ", "_")
-    np.savez_compressed(os.path.join(OUT, "display", f"display_check_{safe}.npz"), W=W, W_race=W_race,
-                        shown=shown, look=look, exact_plan=exact_plan, occ=occ)
-    print(f"[{case['name']}] shown wtd |err| {row['shown_weighted_abs']*100:.3f} pt, max reach "
-          f"{row['shown_max_reachable']*100:.2f} pt; race {row['race_weighted_abs']*100:.3f} / "
-          f"{row['race_max_reachable']*100:.2f}; check gain [{row['check_gain_min']:.1e}, "
-          f"{row['check_gain_max']:.1e}] ({row['seconds']}s)", flush=True)
     return row
 
 
@@ -163,11 +169,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--summarise", action="store_true", help="rebuild the table from the saved tables")
     args = ap.parse_args()
     os.makedirs(os.path.join(OUT, "display"), exist_ok=True)
     todo = [c for c in cases() if not args.only or c["name"] in args.only]
-    with Pool(args.jobs, initializer=_limit_threads) as pool:
-        rows = pool.map(run, todo, chunksize=1)
+    if args.summarise:
+        rows = []
+        for c in todo:
+            f = os.path.join(OUT, "display", f"display_check_{c['name'].replace(' ', '_')}.npz")
+            if os.path.exists(f):
+                z = np.load(f)
+                rows.append(summarise(c, *(z[k] for k in ("W", "W_race", "shown", "look", "exact_plan", "occ"))))
+    else:
+        with Pool(args.jobs, initializer=_limit_threads) as pool:
+            rows = pool.map(run, todo, chunksize=1)
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(OUT, "display_check.csv"), index=False)
     cols = ["case", "W_501", "race_err_501", "shown_err_501", "race_weighted_abs", "shown_weighted_abs",
