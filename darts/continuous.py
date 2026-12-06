@@ -70,10 +70,11 @@ class OutcomeModel:
         self.co_cols = np.flatnonzero(co.reshape(len(self.S), -1).max(axis=1) > 0)
         stack = np.concatenate([masks, co[self.co_cols]])
         self.n_scores = len(self.S)
-        # spectra of every region, circular (Gaussian) and zero-padded (Student-t)
+        # spectra of every region, zero-padded to twice the board: a dart that
+        # leaves the array is a miss, for a Gaussian as for a Student-t
         ct = np.complex64 if single else np.complex128
         self.spec = {}
-        for M in (n, 2 * n):
+        for M in (2 * n,):
             F = sf.rfft2(stack, s=(M, M), workers=1).astype(ct)
             # rows grouped by their residue block, for the fold in _lattice_maps
             self.spec[M] = np.ascontiguousarray(F.reshape(len(stack), stride, M // stride, -1))
@@ -83,7 +84,8 @@ class OutcomeModel:
     def kernel_spectrum(self, Sigma_px, nu):
         n = self.n
         if nu is None:
-            return sf.rfft2(np.fft.ifftshift(gaussian_kernel(n, Sigma_px)), workers=1)
+            # twice the board's width, centred on pixel n: never cut off
+            return sf.rfft2(np.roll(gaussian_kernel(2 * n, Sigma_px), (-n, -n), axis=(0, 1)), workers=1)
         m, c = 2 * n, n // 2
         padded = np.zeros((m, m))
         padded[:n, :n] = student_t_kernel(n, Sigma_px, nu)
@@ -129,7 +131,7 @@ class OutcomeModel:
         posterior, and it is what a Bayes-optimal aim should be priced with.
         """
         Sigma_px = np.asarray(Sigma_mm, dtype=np.float64) / self.mm_per_pixel ** 2
-        M = self.n if nu is None else 2 * self.n
+        M = 2 * self.n
         K = self.kernel_spectrum(Sigma_px, nu)
         b = np.asarray(pull_px, dtype=np.float64)
         if pull_cov_px is None and np.allclose(b, np.rint(b)):
@@ -152,10 +154,7 @@ class OutcomeModel:
         cp = np.zeros_like(probs)
         cp[:, self.co_cols] = np.clip(vals[:, k:], 0.0, None)
         np.minimum(cp, probs, out=cp)
-        if nu is None:
-            probs /= probs.sum(axis=1, keepdims=True)
-        else:
-            probs[:, self.zero] += np.clip(1.0 - probs.sum(axis=1), 0.0, None)
+        probs[:, self.zero] += np.clip(1.0 - probs.sum(axis=1), 0.0, None)
         return probs, cp
 
     def transitions(self, Sigma_mm, nu=None, pull_px=(0, 0)):

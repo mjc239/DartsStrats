@@ -180,9 +180,14 @@ class ModelSet:
         return np.maximum(HM - w @ self.H[ks][:, aims], 0.0)
 
 
-def solve_model(sigma_mm=None, nu=None, Sigma_mm=None):
-    """Transitions and a visits-objective solve on the shared aiming grid."""
-    kw = dict(margin_mm=MARGIN_MM, point_stride=POINT_STRIDE)
+def solve_model(sigma_mm=None, nu=None, Sigma_mm=None, throw_away=False):
+    """
+    Transitions and a visits-objective solve on the shared aiming grid.
+
+    throw_away adds the certain-miss action after the grid (see
+    darts.transitions.transition_arrays); the surrogate's solves use it.
+    """
+    kw = dict(margin_mm=MARGIN_MM, point_stride=POINT_STRIDE, throw_away=throw_away)
     if Sigma_mm is not None:
         kw["Sigma_mm"] = Sigma_mm
     tr = transition_arrays(BOARD_PIXELS, 0.0 if sigma_mm is None else sigma_mm, nu=nu, **kw)
