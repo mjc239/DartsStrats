@@ -36,8 +36,15 @@ def compute_transition_probs_from_point_njit(
             - checkout_probs: Dictionary mapping score to its checkout probability.
     """
     gf = gaussian_filter(board, point, Sigma)
-    gf = gf / np.sum(gf)
-    return prob_score(gf, board, allowed_scores, checkouts)
+    probs, checkout_probs = prob_score(gf, board, allowed_scores, checkouts)
+    # gaussian_filter is normalised over the plane, so what falls off the array
+    # is a dart that missed the board altogether: a zero. (Dividing by the
+    # array's own sum, as this did before December 2026, spread that mass back
+    # over the board instead, which flatters a wide throw aimed near the edge.)
+    off = 1.0 - np.sum(gf)
+    if off > 0.0:
+        probs[np.int32(0)] += off
+    return probs, checkout_probs
 
 
 @njit
