@@ -1,0 +1,16 @@
+ratio,habit,pull_median,lost
+0.02,bayes,0.182388,0
+0.02,ignore-wild,0.194542,0
+0.02,one-wild,0.203113,0
+0.05,bayes,0.294106,0
+0.05,ignore-wild,0.31318,0
+0.05,one-wild,0.322541,0
+0.1,bayes,0.423078,0
+0.1,ignore-wild,0.449506,0
+0.1,one-wild,0.457577,0
+0.2,bayes,0.615252,0
+0.2,ignore-wild,0.6534,0
+0.2,one-wild,0.657766,0
+0.5,bayes,1.04829,0
+0.5,ignore-wild,7.86438,0.441
+0.5,one-wild,1.11965,0

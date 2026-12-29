@@ -1,6 +1,6 @@
 # The experiments
 
-Thirty-one notebooks, in eight phases. Each phase exists because the previous one
+Thirty-two notebooks, in nine phases. Each phase exists because the previous one
 exposed a gap, so they read best in order — but every notebook states its own
 question and answers it, and the verdict sections are self-contained.
 
@@ -117,6 +117,14 @@ Notebook 04 solved the two-player leg for one throw and showed that ignoring the
 |---|---|---|
 | **31** The two-player pilot | Twelve full solves of equal players (6-28 mm; round, heavy-tailed, tall, wide, leaning) and six pairs of unequal ones (a new asymmetric solver). How close is the race between two one-player solves, `W_race = Σ P(N_A = n) P(N_B ≥ n)`, and what do its decisions cost? Every turn plan is priced under the exact game on all 9,041 aiming points and weighted by how often a leg visits each state | **No surrogate needed.** The race gets 501 v 501 right to 0.0005 for eleven of twelve equal throws (0.0026 at worst, 6 mm and an underdog). Ignoring the opponent costs **0.0026** a leg on average (up to 0.0071); race plus a one-turn lookahead recovers 90%, but misprices end-of-turn scores unevenly, so for tight throws it loses in the scoring phase. The correction `W - W_race` **does not compress**: nine components of eleven throws leave 44-87% of a twelfth, and planning with the rebuilt correction is no better than the race. With unequal players the underdog must react while still scoring (switching to the one-player policy above 181 costs pair 04's underdog **0.0056** a leg). **Rule: race plus lookahead at 181 or less, or whenever the race puts me behind; the one-player policy otherwise**: 0.0002 a leg for equal players, 0.0001 for unequal (92-94% of the loss recovered). The cut-off (W_race < 0.5) was fixed against 0.3 before eight held-out cases, which could not separate them |
 
+## 9 · A player who drifts
+
+Every solver assumes a throw whose centre stays put. 32 lets it wander, and asks what to do about it.
+
+| | asks | finds |
+|---|---|---|
+| **32** Should you adjust after a miss? | The pull moves a little every dart, and the player sees where each one lands. How much of a miss should they correct? Priced in visits by the solver and by 13.5 million played legs with the pull drifting dart by dart; three standards, drifts of 2-50% of the spread per dart. **Simulated: no real drift has been measured** | **A small share, and ignore the wild ones.** With landing positions, learning the pull and playing 501 separate exactly for a Gaussian throw: the best corrector is the ordinary player at spread `sqrt(σ² + P)`, so nothing new is solved. The best share is about the drift itself (5% drift, 5% of the miss); correcting the whole miss costs a league player **3.8** visits a leg, or **5.6** with heavy tails. For a Student-t the correction rises, peaks near 1.7 core widths, then falls; at 5% drift that is worth **0.41** a leg to a league player over a Kalman gain. "Ignore anything beyond 3 cores" gets 80-90% of it but can lose the pull for good (44% of players at 50% drift), and believing two wild darts in a row repairs that. Zero correlation between errors, the published test of good correction, does **not** certify it here. 200 darts thrown without seeing them land pin a 5% drift to about 1.5-7%, 500 to 3-7% |
+
 ---
 
 ## Run times
@@ -194,7 +202,7 @@ theorem.
 most of the above. 13, 14, 16 and 17 were all considerably quicker on the coarser
 board, and considerably less trustworthy.
 
-### The scripts behind 09, 17, 20, 21, 22, 27, 28, 29, 30 and 31
+### The scripts behind 09, 17, 20, 21, 22, 27, 28, 29, 30, 31 and 32
 
 These are not in the notebook times. Their outputs are committed under
 `results/`, so the notebooks re-run without re-solving.
@@ -227,8 +235,9 @@ These are not in the notebook times. Their outputs are committed under
 | `twoplayer_compress.py --jobs 3 --v-stride 6` | 10 m | `twoplayer/pilot/compress.csv`, `compress_spectrum.csv` |
 | `twoplayer_rules.py`, `twoplayer_rules_all.py` | 15 s | `twoplayer/pilot/rules.csv`, `twoplayer/rules_all.csv` |
 | `twoplayer_pairs.py --jobs 4` | 1 h 52 | `twoplayer/pairs/pair_{id}.npz`, `check_{id}.npz`, `checks.csv` (six pairs, 29-59 m a solve and 12-13 m a check) |
+| `aim_correction.py --jobs 4` | 30 m | `correction/ability.csv`, `habits.csv`, `gains.csv`, `lockout.csv`, `measure.csv` |
 
-**Total ≈ 22 h 34**, so a full rebuild from nothing is about **31 hours**.
+**Total ≈ 23 h 04**, so a full rebuild from nothing is about **31 hours**.
 
 Run the design scripts in the order listed above: the two-stage study needs the
 lookup table and the robust design, and the simulation study needs the per-band
