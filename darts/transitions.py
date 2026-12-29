@@ -139,7 +139,7 @@ def _correlate_fft(mask_stack, kernel, pad=False):
     return out
 
 
-def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
+def transition_maps(board, checkouts, Sigma, nu=None, pad=None, kernel=None):
     """
     Score and checkout probability maps for every pixel of the board as an
     aiming point.
@@ -158,6 +158,9 @@ def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
             novice's 65mm a dart aimed at the top of the board leaves the top
             of a 451mm array a fair fraction of the time, and the circular
             transform scores it on the bottom half.
+        kernel (np.ndarray): a landing distribution to use instead of the one
+            ``Sigma`` and ``nu`` describe: (2n, 2n), centred on pixel ``n``,
+            whose missing mass is off the board. Needs ``pad``.
 
     Returns:
         tuple:
@@ -170,7 +173,10 @@ def transition_maps(board, checkouts, Sigma, nu=None, pad=None):
     allowed_scores = np.unique(board).astype(np.int32)
     if pad is None:
         pad = True
-    if nu is not None:
+    if kernel is not None:
+        if not pad or kernel.shape != (2 * board.shape[0],) * 2:
+            raise ValueError("a custom kernel must be (2n, 2n), and needs pad=True")
+    elif nu is not None:
         kernel = student_t_kernel(board.shape[0], Sigma, nu)
     elif pad:
         # Twice the board's width, so that a wide Gaussian is not cut off (and
@@ -322,6 +328,7 @@ def transition_arrays(
     nu=None,
     pad=None,
     throw_away=False,
+    kernel=None,
 ):
     """
     Build everything the MDP solvers need for a given player and board.
@@ -348,6 +355,8 @@ def transition_arrays(
             the 8 for next visit. It is the last row of ``probs`` and
             ``checkout_probs``, at index ``len(points)``, and has no entry in
             ``points``.
+        kernel (np.ndarray): see :func:`transition_maps`. ``sigma_mm`` then only
+            sets the default margin.
 
     A Student-t's scale is not comparable to a Gaussian's sigma -- the same
     number is a much wider player -- so a t built straight from an ability band's
@@ -372,7 +381,7 @@ def transition_arrays(
     margin = margin_mm / mm_per_pixel
 
     prob_maps, checkout_maps, allowed_scores = transition_maps(
-        board, checkouts, Sigma, nu=nu, pad=pad
+        board, checkouts, Sigma, nu=nu, pad=pad, kernel=kernel
     )
     points = aim_points(board_pixels, margin, point_stride)
 

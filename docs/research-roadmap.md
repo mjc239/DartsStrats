@@ -294,7 +294,17 @@ already takes a per-parameter drift and tracks a moving pull well (notebook 15) 
 but the drift magnitude is a hook, not a calibration. What a real player's pull
 does over an evening is unmeasured, and only a real session can supply it.
 
-* **Feasibility:** high to run, blocked on data. **Applicability:** high.
+**The theory is done (notebook 32), and it says how to get the number.** With landing
+*positions*, learning the pull separates from playing the game, so it needs no new solve:
+correct a share of each miss about equal to the drift per dart over the spread, and ignore
+wild darts unless two in a row go the same way. For a heavy-tailed player with a 5% drift, 200
+darts give a rough answer and 500 a good one, **provided the player does not see where they
+land**: otherwise they correct without noticing, and the drift is hidden. Open: that session; an
+app view that takes tapped landing positions and keeps the running correction; the
+scores-only version, where the choice of aim does affect what is learnt; and a pull that comes
+back by itself or jumps.
+
+* **Feasibility:** theory done; the magnitude is blocked on data. **Applicability:** high.
 
 ### 1.4 Bounce-outs, wired darts, and the dart already in the board
 
@@ -647,7 +657,9 @@ forgiving of the way real throws are actually shaped.
    there is a tail far better than *how heavy* it is; coordinates would settle in
    one evening what a scoresheet cannot settle at all. And since the same work
    roughly doubled the darts a measurement session needs, designing that session
-   correctly matters more than it did.
+   correctly matters more than it did. Notebook 32 adds a reason and a condition: record
+   landing positions, and throw some of the darts without seeing them land, which also
+   measures the drift (§1.3).
 3. **Calibration across many players** (§4.1) — notebook 19 fitted one. The estimator
    and the cleaned data are both in the repo, so this is now cheap, and checkout
    percentage by score is the branch that would speak to §1.1.
